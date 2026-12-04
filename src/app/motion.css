@@ -10,8 +10,19 @@
     to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
 
-  :is(.vault-poster-grid .vault-card, .vault-hero, .vault-detail, .vault-season).vault-motion-play {
+  @keyframes vault-cinematic-fade {
+    from { opacity: .78; }
+    to { opacity: 1; }
+  }
+
+  .vault-poster-grid .vault-card.vault-motion-play {
     animation: vault-cinematic-enter 500ms cubic-bezier(.2, .75, .2, 1) var(--vault-enter-delay, 0ms) backwards;
+  }
+
+  /* Structural panels keep their true geometry throughout the transition.
+     Scaling a hero makes 44px mobile tap targets measure below 44px. */
+  :is(.vault-hero, .vault-detail, .vault-season).vault-motion-play {
+    animation: vault-cinematic-fade 420ms ease-out backwards;
   }
 
   .vault-card {
@@ -93,7 +104,7 @@
   }
 
   .vault-season[open] > div {
-    animation: vault-cinematic-enter 240ms cubic-bezier(.2, .8, .2, 1) both;
+    animation: vault-cinematic-fade 240ms ease-out both;
   }
 
   /* Keep the subtle background glow to larger screens; avoid continuous
