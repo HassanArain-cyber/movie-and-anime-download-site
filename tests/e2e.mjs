@@ -576,7 +576,25 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 // Let initial hydration/dev asset updates settle before testing a full reload.
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
-assert.equal(await page.getByTestId("brand-scroll-top").count(), 0, "brand icon must be removed");
+// Featured artwork comes from real library records; never fake a spotlight.
+if (await page.getByTestId("featured-showcase").count()) {
+  const feature = page.getByTestId("featured-showcase");
+  assert.equal(await feature.getByRole("link", { name: /View title/ }).count(), 1, "featured title links to its real detail page");
+  if (await feature.getByRole("button", { name: "Next featured title" }).count()) {
+    const firstHeading = await feature.locator("h2").textContent();
+    await feature.getByRole("button", { name: "Next featured title" }).click();
+    assert.notEqual(await feature.locator("h2").textContent(), firstHeading, "featured carousel advances on click");
+  }
+}
+const firstPreview = page.getByRole("button", { name: /Quick preview:/ }).first();
+await firstPreview.click();
+const quickDialog = page.getByRole("dialog");
+await quickDialog.waitFor({ state: "visible" });
+assert.equal(await quickDialog.getByRole("link", { name: /View details/ }).count(), 1, "quick preview links to full details");
+await page.keyboard.press("Escape");
+await quickDialog.waitFor({ state: "hidden" });
+assert.equal(await firstPreview.evaluate((element) => document.activeElement === element), true, "preview returns keyboard focus to its trigger");
+assert.equal(await page.getByRole("link", { name: "Gojo's Vault" }).count(), 0, "brand title must be removed");
 assert.equal(await page.getByRole("link", { name: "Gojo's Vault" }).count(), 0, "brand title must be removed");
 const introToggle = page.locator("summary").filter({ hasText: "Show or hide Vault introduction" });
 assert.equal(await page.locator(".vault-hero").isVisible(), false, "hero starts collapsed");

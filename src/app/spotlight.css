@@ -1,0 +1,67 @@
+/*
+ * Spotlight and media sections use existing artwork, never a remote CDN or
+ * animation-heavy video background. Above-the-fold content is fully rendered
+ * as HTML for search engines; controls need no autoplay.
+ */
+.vault-featured {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 14px 40px rgb(0 0 0 / 19%);
+}
+.vault-featured-art {
+  transform: scale(1);
+}
+.vault-featured-art img {
+  filter: saturate(1.07);
+}
+.vault-featured-shade {
+  background: linear-gradient(90deg, rgb(10 6 17 / 94%) 0%, rgb(12 8 19 / 83%) 40%, rgb(12 8 19 / 36%) 100%),
+    linear-gradient(0deg, rgb(8 6 12 / 72%), transparent 60%);
+}
+.vault-featured .vault-primary {
+  background: linear-gradient(110deg, #7c3aed, #b43b90);
+  color: #fff;
+}
+.vault-media-row {
+  overscroll-behavior-x: contain;
+  scrollbar-color: #514266 transparent;
+}
+.vault-media-row .vault-card {
+  width: 100%;
+}
+.vault-media-row .vault-card h3 {
+  font-size: .78rem;
+  min-height: 2rem;
+  line-height: 1.1rem;
+}
+.vault-media-row .vault-card-preview {
+  bottom: 4.5rem;
+}
+.vault-preview-dialog {
+  color-scheme: dark;
+}
+.vault-preview-dialog::backdrop {
+  background: rgb(0 0 0 / 82%);
+  backdrop-filter: blur(4px);
+}
+.vault-preview-dialog:not([open]) {
+  display: none;
+}
+@media (max-width: 639px) {
+  .vault-featured-shade {
+    background: linear-gradient(90deg, rgb(10 6 17 / 94%), rgb(12 8 19 / 66%) 62%, rgb(12 8 19 / 33%)),
+      linear-gradient(0deg, rgb(8 6 12 / 80%), transparent 75%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vault-feature-switch {
+    from { opacity: .65; transform: scale(1.025); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .vault-featured-art {
+    animation: vault-feature-switch 520ms ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-featured-art, .vault-media-row * {
+    animation: none !important;
+  }
+}
