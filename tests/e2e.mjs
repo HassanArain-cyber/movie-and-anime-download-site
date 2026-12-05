@@ -742,7 +742,9 @@ for (const width of [360, 390, 768, 1280]) {
     assert.ok(compactLayout.heroHeight <= 410, `hero should be compact at ${width}px`);
     assert.ok(compactLayout.actionHeights.every((height) => height >= 44), 'hero actions should retain usable tap targets');
   }
-  assert.equal(await page.getByRole('link', { name: 'Admin', exact: true }).getAttribute('href'), '/admin');
+  assert.equal(await page.getByRole("link", { name: "Admin", exact: true }).count(), 0, "the public header keeps Admin hidden at every viewport");
+  const snowButton = page.getByRole("banner").getByRole("button", { name: "Snow Mode", exact: true });
+  assert.ok(await snowButton.isVisible(), "the compact Snow Mode button is available in the header");
   await page.getByRole("combobox", { name: "Filter by tag" }).click();
   const menuBox = await page.getByRole("listbox").evaluate((menu) => { const r = menu.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height, scrollable: menu.scrollHeight > menu.clientHeight }; });
   assert.ok(menuBox.left >= 0 && menuBox.right <= width && menuBox.top >= 0 && menuBox.bottom <= 900, 'filter menu stays within viewport');
