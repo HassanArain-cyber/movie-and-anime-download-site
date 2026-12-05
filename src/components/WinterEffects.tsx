@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 type WinterState = {
@@ -11,34 +11,66 @@ type WinterState = {
 
 const WinterContext = createContext<WinterState | null>(null);
 const PREFERENCE_KEY = "vault-winter-effects-v1";
+const WINTER_CHANGE = "vault-winter-change";
+let temporaryPreference: boolean | undefined;
 
-/** Preferences are per-device and do not require cookies, login, or a server write. */
-export function WinterThemeProvider({ children }: { children: ReactNode }) {
-  const [enabled, setEnabled] = useState(true);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(PREFERENCE_KEY) === "off") setEnabled(false);
-    } catch {
-      // Storage can be unavailable in private browsing; the toggle still works.
+/** Readable without cookies or a server-side setting. */
+function readPreference(): boolean {
+  if (temporaryPreference !== undefined) return temporaryPreference;
+  try {
+    return localStorage.getItem(PREFERENCE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+function subscribePreference(notify: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === PREFERENCE_KEY) {
+      temporaryPreference = undefined;
+      notify();
     }
-    setReady(true);
-  }, []);
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(WINTER_CHANGE, notify);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(WINTER_CHANGE, notify);
+  };
+}
+const noSubscription = () => () => {};
+const clientReady = () => true;
+const serverNotReady = () => false;
+const serverDefault = () => true;
+const subscribeVisibility = (notify: () => void) => {
+  document.addEventListener("visibilitychange", notify);
+  return () => document.removeEventListener("visibilitychange", notify);
+};
+const isPageVisible = () => document.visibilityState !== "hidden";
+
+/** React's external-store hook keeps SSR safe without setState-in-effect. */
+export function WinterThemeProvider({ children }: { children: ReactNode }) {
+  const enabled = useSyncExternalStore(subscribePreference, readPreference, serverDefault);
+  const ready = useSyncExternalStore(noSubscription, clientReady, serverNotReady);
 
   useEffect(() => {
     if (!ready) return;
     document.documentElement.dataset.vaultWinter = enabled ? "on" : "off";
-    try {
-      localStorage.setItem(PREFERENCE_KEY, enabled ? "on" : "off");
-    } catch {
-      // Avoid interrupting the UI when local storage is disabled.
-    }
     return () => { delete document.documentElement.dataset.vaultWinter; };
   }, [enabled, ready]);
 
+  const toggle = () => {
+    const next = !readPreference();
+    temporaryPreference = next;
+    try {
+      localStorage.setItem(PREFERENCE_KEY, next ? "on" : "off");
+    } catch {
+      // When storage is blocked, the in-memory preference still works.
+    }
+    window.dispatchEvent(new Event(WINTER_CHANGE));
+  };
+
   return (
-    <WinterContext.Provider value={{ enabled, ready, toggle: () => setEnabled((active) => !active) }}>
+    <WinterContext.Provider value={{ enabled, ready, toggle }}>
       {children}
     </WinterContext.Provider>
   );
@@ -50,7 +82,7 @@ function useWinterTheme() {
   return value;
 }
 
-/** Compact, reachable toggle beside the existing notification control. */
+/** Compact, accessible toggle beside the notification control. */
 export function WinterToggle() {
   const { enabled, toggle } = useWinterTheme();
   return (
@@ -83,17 +115,10 @@ const flakes: CSSProperties[] = Array.from({ length: 36 }, (_, index) => {
   } as CSSProperties;
 });
 
-/** Pure CSS compositor animation. No canvas, network assets, interval, or timer. */
+/** GPU-friendly CSS motion; no intervals, external images or canvas. */
 export function WinterSnowfield() {
   const { ready, enabled } = useWinterTheme();
-  const [visible, setVisible] = useState(true);
-
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState !== "hidden");
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => document.removeEventListener("visibilitychange", sync);
-  }, []);
+  const visible = useSyncExternalStore(subscribeVisibility, isPageVisible, serverDefault);
 
   if (!ready || !enabled || !visible) return null;
   return (
