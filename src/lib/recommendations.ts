@@ -1,7 +1,12 @@
-import type { Media } from "./types";
-
-type SimilarMedia = Pick<Media, "id" | "type" | "categoryId"> &
-  Pick<Media, "genres" | "createdAt">;
+// Drizzle's varchar media.type is a string; the recommendation helper
+// preserves the incoming row type and compares it to the validated current item.
+type SimilarMedia = {
+  id: number;
+  type: string;
+  categoryId: number | null;
+  genres?: string | null;
+  createdAt?: Date | string | null;
+};
 
 /** Genre metadata may be a comma-list or a JSON array on older titles. */
 export function normalizeGenres(input: string | null | undefined): string[] {
