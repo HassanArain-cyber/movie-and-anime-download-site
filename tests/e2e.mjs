@@ -709,8 +709,11 @@ assert.ok(libraryFilterBounds && libraryFilterBounds.x >= 0 && libraryFilterBoun
 // Main content types now live in the side drawer, never in a duplicate filter.
 assert.equal(await page.getByRole("combobox", { name: "Filter by content type" }).count(), 0);
 assert.equal(await page.locator('#library [aria-label="Library filters"]').last().getByRole("combobox").count(), 3, "only tag, year and sort filters remain");
+const guestMenuSession = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/auth/session");
 await page.getByRole("button", { name: "Open navigation menu" }).click();
 const mobileDrawer = page.getByRole("navigation", { name: "Site navigation" });
+assert.deepEqual(await (await guestMenuSession).json(), { authed: false });
+assert.equal(await page.getByRole("link", { name: "Admin", exact: true }).count(), 0, "guests never see an Admin link");
 await mobileDrawer.locator('a[href="/movie"]').click();
 await page.waitForURL((url) => url.pathname === "/movie");
 await page.getByRole("heading", { name: "Movies", exact: true }).waitFor();
@@ -739,7 +742,9 @@ for (const width of [360, 390, 768, 1280]) {
     assert.ok(compactLayout.heroHeight <= 410, `hero should be compact at ${width}px`);
     assert.ok(compactLayout.actionHeights.every((height) => height >= 44), 'hero actions should retain usable tap targets');
   }
-  assert.equal(await page.getByRole('link', { name: 'Admin', exact: true }).getAttribute('href'), '/admin');
+  assert.equal(await page.getByRole("link", { name: "Admin", exact: true }).count(), 0, "the public header keeps Admin hidden at every viewport");
+  const snowButton = page.getByRole("banner").getByRole("button", { name: "Snow Mode", exact: true });
+  assert.ok(await snowButton.isVisible(), "the compact Snow Mode button is available in the header");
   await page.getByRole("combobox", { name: "Filter by tag" }).click();
   const menuBox = await page.getByRole("listbox").evaluate((menu) => { const r = menu.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height, scrollable: menu.scrollHeight > menu.clientHeight }; });
   assert.ok(menuBox.left >= 0 && menuBox.right <= width && menuBox.top >= 0 && menuBox.bottom <= 900, 'filter menu stays within viewport');
@@ -1079,6 +1084,13 @@ await page.getByRole("button", { name: "Close request form" }).click();
 await page.getByPlaceholder("Password").fill(password);
 await page.getByRole("button", { name: "Sign in" }).click();
 await page.getByRole("heading", { name: "Admin Dashboard" }).waitFor();
+assert.equal(await page.getByRole("banner").getByRole("link", { name: "Admin", exact: true }).count(), 0);
+await page.getByRole("button", { name: "Open navigation menu" }).click();
+const signedInAdminLink = mobileDrawer.getByRole("link", { name: "Admin", exact: true });
+await signedInAdminLink.waitFor();
+assert.equal(await signedInAdminLink.getAttribute("href"), "/admin");
+await page.keyboard.press("Escape");
+await mobileDrawer.waitFor({ state: "hidden" });
 await page.getByRole("button", { name: "Release Calendar", exact: true }).click();
 const calendarEditor = page.locator("#calendar-admin-editor");
 await calendarEditor.getByLabel("Anime / release title").fill("UI Calendar Fixture");
