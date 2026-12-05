@@ -6,8 +6,10 @@ import CopyToast from "@/components/CopyToast";
 import PwaRegister from "@/components/PwaRegister";
 import WallpaperBackground from "@/components/WallpaperBackground";
 import VaultMotion from "@/components/VaultMotion";
+import { WinterThemeProvider, WinterSnowfield } from "@/components/WinterEffects";
 import "./globals.css";
 import "./motion.css";
+import "./winter.css";
 import { SITE_ORIGIN, SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -44,7 +46,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <WallpaperBackground />
         <a href="#main-content" className="vault-skip">Skip to content</a>
         <UpdatesProvider>
+        <WinterThemeProvider>
         <Navbar />
+        <WinterSnowfield />
         <VaultMotion />
         <CopyToast />
         <PwaRegister />
@@ -56,6 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Gojo’s Vault · Movies, anime & series. Your collection, beautifully organized.
           </div>
         </footer>
+        </WinterThemeProvider>
         </UpdatesProvider>
       </body>
     </html>

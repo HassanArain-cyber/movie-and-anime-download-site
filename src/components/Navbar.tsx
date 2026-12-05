@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import searchStyles from "./PublicSearch.module.css";
 import NotificationBell from "./NotificationBell";
+import { WinterToggle } from "./WinterEffects";
 import RequestContact from "@/components/RequestContact";
 
 
@@ -283,6 +284,7 @@ export default function Navbar() {
 
         <div className={`${searchExpanded ? "hidden" : "ml-auto flex"} shrink-0 items-center gap-2`}>
           <RequestContact />
+          <WinterToggle />
           <NotificationBell />
 
         <Link

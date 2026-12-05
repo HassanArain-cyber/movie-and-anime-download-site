@@ -1,0 +1,100 @@
+/*
+ * Vault Winter — optional ice edging and light snow.
+ * Separate from cinematic browsing animations; affects no DOM geometry,
+ * navigation logic, downloads, server data, or administrative workflows.
+ */
+.vault-winter-toggle {
+  box-shadow: inset 0 1px 0 rgb(220 247 255 / 10%);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+.vault-winter-toggle[aria-pressed="true"] {
+  color: #dbf7ff;
+  border-color: rgb(139 222 255 / 52%);
+  background: linear-gradient(145deg, #12263a, #151a2a);
+  box-shadow: inset 0 1px 0 rgb(225 248 255 / 24%), 0 0 15px rgb(79 188 255 / 12%);
+}
+.vault-winter-toggle[aria-pressed="false"] { color: #8a9bad; border-color: rgb(255 255 255 / 12%); }
+.vault-winter-toggle:hover { border-color: #a5e7ff; background-color: #1c3144; }
+
+/* The entire snow layer is inert, even above links and dialogs. */
+.vault-snow-field {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout style paint;
+}
+.vault-winter-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 24% at 50% -5%, rgb(124 198 245 / 11%), transparent 74%);
+}
+.vault-snowflake {
+  position: absolute;
+  top: -7vh;
+  left: var(--snow-left);
+  display: block;
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff, #c5eefe 65%, rgb(149 218 255 / 30%) 100%);
+  box-shadow: 0 0 6px rgb(196 238 255 / 35%);
+  opacity: var(--snow-opacity);
+  animation: vault-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
+  will-change: transform;
+}
+@keyframes vault-snow-fall {
+  from { transform: translate3d(0, -5vh, 0); }
+  to { transform: translate3d(var(--snow-drift), 115vh, 0); }
+}
+
+/* Existing cards keep their dimensions; only their ice-rim presentation changes. */
+html[data-vault-winter="on"] :is(.vault-hero, .vault-detail, .vault-season) {
+  position: relative;
+  border-color: rgb(165 226 255 / 25%);
+  box-shadow: inset 0 1px 0 rgb(223 248 255 / 25%), 0 8px 28px rgb(1 12 25 / 20%);
+}
+html[data-vault-winter="on"] :is(.vault-hero, .vault-detail, .vault-season)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 17% 14px at 10% 0%, rgb(226 249 255 / 28%), transparent 100%),
+    radial-gradient(ellipse 22% 11px at 47% 0%, rgb(218 244 255 / 23%), transparent 100%),
+    radial-gradient(ellipse 17% 13px at 89% 0%, rgb(225 249 255 / 23%), transparent 100%),
+    linear-gradient(180deg, rgb(184 230 255 / 13%) 0, rgb(177 223 252 / 4%) 16px, transparent 45px);
+  box-shadow: inset 0 2px 3px -1px rgb(225 247 255 / 40%), inset 0 0 0 1px rgb(220 246 255 / 7%);
+}
+html[data-vault-winter="on"] .vault-hero {
+  background: linear-gradient(112deg, rgb(8 15 29 / 94%), rgb(15 20 39 / 82%) 67%, rgb(26 41 63 / 45%));
+}
+html[data-vault-winter="on"] .vault-detail {
+  background: linear-gradient(125deg, rgb(25 37 53 / 76%), rgb(10 17 27 / 92%));
+}
+html[data-vault-winter="on"] .vault-card .vault-card-poster {
+  box-shadow: inset 0 1px 0 rgb(229 250 255 / 22%), 0 0 0 1px rgb(162 224 255 / 14%);
+}
+html[data-vault-winter="on"] .vault-card .vault-card-poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 45% 11px at 15% 0, rgb(225 248 255 / 33%), transparent),
+    radial-gradient(ellipse 35% 9px at 80% 0, rgb(224 249 255 / 22%), transparent),
+    linear-gradient(180deg, rgb(224 247 255 / 13%), transparent 22px);
+}
+@media (max-width: 639px) {
+  .vault-snowflake:nth-child(n + 20) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-snow-field { display: none !important; }
+  .vault-winter-toggle { transition: none; }
+}
