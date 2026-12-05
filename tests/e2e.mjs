@@ -610,6 +610,10 @@ const desktopHeroTypography = await page.getByRole("heading", { name: "Your movi
 assert.deepEqual(desktopHeroTypography, { heading: "60px", paragraph: "16px" });
 await introToggle.click();
 assert.equal(await page.locator(".vault-hero").isVisible(), false, "chevron collapses the hero again");
+// The new featured shelves sit above the old collapsible introduction.
+// Scroll-control assertions below explicitly start from the viewport top.
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+await page.waitForFunction(() => window.scrollY <= 2);
 
 // Global scroll controls work without navigation on desktop and narrow mobile pages.
 const frameNavigations = [];
