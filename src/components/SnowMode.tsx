@@ -48,18 +48,16 @@ export function SnowModeToggle() {
     <button
       type="button"
       data-testid="vault-snow-toggle"
+      aria-label="Snow Mode"
+      title="Snow Mode"
       aria-pressed={enabled}
       onClick={toggle}
-      className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left text-neutral-200 transition-colors hover:border-white/10 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 motion-reduce:transition-none ${enabled ? "border-sky-300/70 bg-sky-500/20 text-sky-100" : "border-neutral-800 text-neutral-200"}`}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-purple-200" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 2v20M4 6l16 12M20 6 4 18" />
         <path d="m9 5 3 3 3-3m-6 14 3-3 3 3M5 10l4 1-1-4m11 7-4-1 1 4M16 7l-1 4 4-1M8 17l1-4-4 1" />
       </svg>
-      <span className="flex-1 text-[13px] font-semibold">Snow Mode</span>
-      <span aria-hidden="true" className={enabled ? "text-xs text-sky-200" : "text-xs text-neutral-400"}>
-        {enabled ? "On" : "Off"}
-      </span>
     </button>
   );
 }

@@ -48,6 +48,33 @@ const TYPE_LABELS: Record<SearchSuggestion["type"], string> = {
   series: "Series",
 };
 
+function AdminMenuLink({ onNavigate }: { onNavigate: () => void }) {
+  const [authed, setAuthed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/auth/session", { cache: "no-store", signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((session: { authed?: boolean } | null) => {
+        if (!controller.signal.aborted) setAuthed(session?.authed === true);
+      })
+      .catch(() => {
+        // The link stays hidden when the session cannot be verified.
+      });
+    return () => controller.abort();
+  }, []);
+
+  if (!authed) return null;
+
+  return (
+    <div className="mt-3 border-t border-white/10 pt-3">
+      <Link href="/admin" onClick={onNavigate} className="vault-signin flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
+        Admin
+      </Link>
+    </div>
+  );
+}
+
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -286,13 +313,7 @@ export default function Navbar() {
           <RequestContact />
           <NotificationBell />
 
-        <Link
-          href="/admin"
-          aria-label="Admin"
-          className="vault-signin shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-white lg:ml-0"
-        >
-          Admin
-        </Link>
+          <SnowModeToggle />
         <button ref={menuToggle} type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="vault-nav-menu" onClick={() => setMenuOpen((open) => !open)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-neutral-900 text-purple-100 transition hover:border-purple-400 hover:bg-violet-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
           {menuOpen ? <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 5l14 14M19 5L5 19" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>}
         </button>
@@ -349,9 +370,7 @@ export default function Navbar() {
                 </div>
               </div>
             ))}
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <SnowModeToggle />
-            </div>
+            <AdminMenuLink onNavigate={() => setMenuOpen(false)} />
           </nav>
         </>
       )}
