@@ -8,6 +8,7 @@ import WallpaperBackground from "@/components/WallpaperBackground";
 import VaultMotion from "@/components/VaultMotion";
 import "./globals.css";
 import "./motion.css";
+import "./spotlight.css";
 import { SITE_ORIGIN, SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {

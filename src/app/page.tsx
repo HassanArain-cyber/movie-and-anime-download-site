@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import { SITE_ORIGIN } from "@/lib/seo";
 import Link from "next/link";
 import MediaGrid from "@/components/MediaGrid";
+import MediaRow from "@/components/MediaRow";
+import FeaturedShowcase from "@/components/FeaturedShowcase";
 import { ContinueWatching } from "@/components/ContinueWatching";
 import CategoryFilter from "@/components/CategoryFilter";
 import { db } from "@/db";
-import { media, categories } from "@/db/schema";
+import { media, categories, episodePublications, episodes } from "@/db/schema";
 import { eq, and, asc, desc, isNotNull, sql } from "drizzle-orm";
 import { searchMedia } from "@/lib/media-search";
 import { isLibrarySort, type LibrarySort } from "@/lib/library-filters";
@@ -107,6 +109,20 @@ export default async function Home({ searchParams }: HomeProps) {
   const totalFor = (type: string) => Number(totals.find((row) => row.type === type)?.count ?? 0);
   const totalMovies = totalFor("movie"), totalAnime = totalFor("anime"), totalSeries = totalFor("series");
 
+  // Real recently published episodes only. Never fabricate popularity or updates.
+  const publications = !hasBrowseFilters ? await db.select({ mediaId: episodePublications.mediaId })
+    .from(episodePublications)
+    .innerJoin(media, eq(media.id, episodePublications.mediaId))
+    .innerJoin(episodes, eq(episodes.id, episodePublications.episodeId))
+    .where(and(await activeContent("media", media.id), await activeContent("episode", episodes.id)))
+    .orderBy(desc(episodePublications.publishedAt), desc(episodePublications.episodeId))
+    .limit(40) : [];
+  const mediaById = new Map(items.map((item) => [item.id, item]));
+  const updatedTitles = [...new Set(publications.map((row) => row.mediaId))]
+    .flatMap((id) => mediaById.has(id) ? [mediaById.get(id)!] : []).slice(0, 8);
+  const spotlight = items.filter((item) => item.type === "anime" && (item.thumbnailUrl || item.posterUrl)).slice(0, 3);
+  if (!spotlight.length) spotlight.push(...items.filter((item) => item.thumbnailUrl || item.posterUrl).slice(0, 3));
+
   return (
     <div className="space-y-8">
       {hasBrowseFilters ? (
@@ -128,7 +144,10 @@ export default async function Home({ searchParams }: HomeProps) {
         </section>
       ) : null}
 
-      {!hasBrowseFilters && <ContinueWatching />}
+      {!hasBrowseFilters && <>
+        <FeaturedShowcase items={spotlight} />
+        <ContinueWatching />
+      </>}
       <section id="library" className="scroll-mt-52 space-y-5" aria-label="Browse the library">
         <div className="relative">
           <div className="min-w-0 w-full">
@@ -167,6 +186,13 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
         <CategoryFilter categories={cats} years={years} activeSlug={resolvedCategory?.slug} activeYear={yearFilter} activeSort={sortOption} baseQuery={{ q, type: typeFilter, year: yearFilter, sort: explicitSort }} />
       </section>
+
+      {!hasBrowseFilters && <>
+        <MediaRow title="Latest Added" eyebrow="FRESH IN THE VAULT" items={items.slice(0, 8)} />
+        <MediaRow title="New Episodes" eyebrow="RECENTLY PUBLISHED" items={updatedTitles} href="/calendar" />
+        <MediaRow title="Explore Anime" eyebrow="ANIME PICKS" items={items.filter((item) => item.type === "anime").slice(0, 8)} href="/anime" />
+        <MediaRow title="Movies & Series" eyebrow="MORE TO WATCH" items={items.filter((item) => item.type !== "anime").slice(0, 8)} href="/movie" />
+      </>}
 
       <MediaGrid items={items} />
       {items.length === 0 && (

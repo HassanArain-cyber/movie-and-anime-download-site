@@ -33,7 +33,18 @@ export default function CompactSelect({ label, value, options, onChange, active 
     const outside = (event: PointerEvent) => {
       if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setPosition(null);
     };
-    const dismiss = (event: Event) => { if (event.type === "scroll" && event.target instanceof Node && menu.current?.contains(event.target)) return; setPosition(null); };
+    // A focus/scrollIntoView event from the just-opened popup should not
+    // instantly dismiss it. Only close if the trigger actually moved relative
+    // to the viewport (a real page scroll), or the window was resized.
+    const anchor = trigger.current?.getBoundingClientRect();
+    const dismiss = (event: Event) => {
+      if (event.type === "scroll") {
+        if (event.target instanceof Node && menu.current?.contains(event.target)) return;
+        const current = trigger.current?.getBoundingClientRect();
+        if (anchor && current && Math.abs(anchor.top - current.top) < 1 && Math.abs(anchor.left - current.left) < 1) return;
+      }
+      setPosition(null);
+    };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", dismiss);
     window.addEventListener("scroll", dismiss, true);
