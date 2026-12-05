@@ -17,6 +17,7 @@ export function readSnowPreference(value: string | null): boolean {
 
 /** Constant-cost particles, with fewer rendered at narrow viewports via CSS. */
 export function createSnowParticles(count = 56): SnowParticle[] {
+  const fallTimeMultiplier = 1.2;
   const total = Math.max(0, Math.min(80, Math.floor(Number.isFinite(count) ? count : 0)));
   let seed = 0x5c0ff11;
   const random = () => {
@@ -28,8 +29,8 @@ export function createSnowParticles(count = 56): SnowParticle[] {
     const x = random() * 100;
     const size = crystal ? 12 + random() * 5 : 2 + random() * 4;
     const drift = -65 + random() * 130;
-    const duration = 13 + random() * 15;
-    const delay = -random() * 28;
+    const duration = (13 + random() * 15) * fallTimeMultiplier;
+    const delay = -random() * 28 * fallTimeMultiplier;
     const opacity = (crystal ? 0.35 : 0.48) + random() * (crystal ? 0.28 : 0.43);
     return { x, size, drift, duration, delay, opacity, crystal };
   });

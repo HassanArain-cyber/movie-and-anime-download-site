@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import searchStyles from "./PublicSearch.module.css";
 import NotificationBell from "./NotificationBell";
+import { SnowModeToggle } from "./SnowMode";
 import RequestContact from "@/components/RequestContact";
 
 
@@ -348,6 +349,9 @@ export default function Navbar() {
                 </div>
               </div>
             ))}
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <SnowModeToggle />
+            </div>
           </nav>
         </>
       )}

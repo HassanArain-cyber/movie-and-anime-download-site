@@ -22,8 +22,8 @@ test("snow particles are bounded and deterministic, never random on render", () 
   for (const particle of particles) {
     assert.ok(particle.x >= 0 && particle.x < 100);
     assert.ok(particle.size >= 2 && particle.size < 17);
-    assert.ok(particle.duration >= 13 && particle.duration < 28);
-    assert.ok(particle.delay <= 0 && particle.delay > -28);
+    assert.ok(particle.duration >= 15.6 && particle.duration < 33.6);
+    assert.ok(particle.delay <= 0 && particle.delay > -33.6);
     assert.ok(particle.drift >= -65 && particle.drift < 65);
     assert.ok(particle.opacity > 0 && particle.opacity <= 1);
   }

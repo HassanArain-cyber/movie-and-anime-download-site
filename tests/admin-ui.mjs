@@ -151,22 +151,35 @@ try {
   await context.route("**/*", (route) => { if (new URL(route.request().url()).origin !== base) { external.push(route.request().url()); return route.abort(); } return route.continue(); });
   const page = await context.newPage(); page.on("pageerror", (error) => errors.push(error.message)); const automaticDialog = (dialog) => dialog.accept(); page.on("dialog", automaticDialog);
   await page.goto(`${base}/admin`, { waitUntil: "networkidle" });
-  // Winter Mode is visual-only, opt-in, persistent and never blocks Admin clicks.
-  const snowToggle = page.getByRole("button", { name: "Enable Snow Mode" });
-  await snowToggle.waitFor();
+  // Snow Mode lives in the navigation menu and remembers its setting.
+  const snowToggle = page.getByRole("button", { name: "Snow Mode", exact: true });
+  const openNavigation = page.getByRole("button", { name: "Open navigation menu" });
+  const siteNavigation = page.getByRole("navigation", { name: "Site navigation" });
+  const snowfall = page.getByTestId("vault-snowfall");
+  assert.equal(await snowToggle.count(), 0);
+  assert.equal(await snowfall.count(), 0);
+  await openNavigation.click();
+  await siteNavigation.getByRole("button", { name: "Snow Mode", exact: true }).waitFor();
   assert.equal(await snowToggle.getAttribute("aria-pressed"), "false");
-  assert.equal(await page.locator('[data-testid="vault-snowfall"]').count(), 0);
   await snowToggle.click();
-  await page.locator('[data-testid="vault-snowfall"]').waitFor();
+  await snowfall.waitFor();
   assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "on");
-  assert.equal(await page.getByRole("button", { name: "Disable Snow Mode" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await snowToggle.getAttribute("aria-pressed"), "true");
   assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "on");
+  await page.keyboard.press("Escape");
+  await siteNavigation.waitFor({ state: "hidden" });
+  await snowfall.waitFor();
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Disable Snow Mode" }).waitFor();
-  await page.getByRole("button", { name: "Disable Snow Mode" }).click();
-  assert.equal(await page.locator('[data-testid="vault-snowfall"]').count(), 0);
+  await snowfall.waitFor();
+  await openNavigation.click();
+  await snowToggle.waitFor();
+  assert.equal(await snowToggle.getAttribute("aria-pressed"), "true");
+  await snowToggle.click();
+  await snowfall.waitFor({ state: "hidden" });
   assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "off");
   assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "off");
+  await page.keyboard.press("Escape");
+  await siteNavigation.waitFor({ state: "hidden" });
 
   // Link audit cards must take Admin directly to the right anime/movie and
   // must not present an inconclusive HEAD check as a yellow broken warning.
