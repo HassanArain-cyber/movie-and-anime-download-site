@@ -151,6 +151,23 @@ try {
   await context.route("**/*", (route) => { if (new URL(route.request().url()).origin !== base) { external.push(route.request().url()); return route.abort(); } return route.continue(); });
   const page = await context.newPage(); page.on("pageerror", (error) => errors.push(error.message)); const automaticDialog = (dialog) => dialog.accept(); page.on("dialog", automaticDialog);
   await page.goto(`${base}/admin`, { waitUntil: "networkidle" });
+  // Winter Mode is visual-only, opt-in, persistent and never blocks Admin clicks.
+  const snowToggle = page.getByRole("button", { name: "Enable Snow Mode" });
+  await snowToggle.waitFor();
+  assert.equal(await snowToggle.getAttribute("aria-pressed"), "false");
+  assert.equal(await page.locator('[data-testid="vault-snowfall"]').count(), 0);
+  await snowToggle.click();
+  await page.locator('[data-testid="vault-snowfall"]').waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "on");
+  assert.equal(await page.getByRole("button", { name: "Disable Snow Mode" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "on");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Disable Snow Mode" }).waitFor();
+  await page.getByRole("button", { name: "Disable Snow Mode" }).click();
+  assert.equal(await page.locator('[data-testid="vault-snowfall"]').count(), 0);
+  assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "off");
+  assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "off");
+
   // Link audit cards must take Admin directly to the right anime/movie and
   // must not present an inconclusive HEAD check as a yellow broken warning.
   await page.getByRole("button", { name: "Link checker", exact: true }).click();

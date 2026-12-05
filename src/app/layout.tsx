@@ -6,8 +6,10 @@ import CopyToast from "@/components/CopyToast";
 import PwaRegister from "@/components/PwaRegister";
 import WallpaperBackground from "@/components/WallpaperBackground";
 import VaultMotion from "@/components/VaultMotion";
+import SnowMode from "@/components/SnowMode";
 import "./globals.css";
 import "./motion.css";
+import "./snow-mode.css";
 import { SITE_ORIGIN, SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -45,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main-content" className="vault-skip">Skip to content</a>
         <UpdatesProvider>
         <Navbar />
+        <SnowMode />
         <VaultMotion />
         <CopyToast />
         <PwaRegister />
