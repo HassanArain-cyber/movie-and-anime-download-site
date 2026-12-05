@@ -147,10 +147,6 @@ export default async function Home({ searchParams }: HomeProps) {
       {!hasBrowseFilters && <>
         <FeaturedShowcase items={spotlight} />
         <ContinueWatching />
-        <MediaRow title="Latest Added" eyebrow="FRESH IN THE VAULT" items={items.slice(0, 8)} />
-        <MediaRow title="New Episodes" eyebrow="RECENTLY PUBLISHED" items={updatedTitles} href="/calendar" />
-        <MediaRow title="Explore Anime" eyebrow="ANIME PICKS" items={items.filter((item) => item.type === "anime").slice(0, 8)} href="/anime" />
-        <MediaRow title="Movies & Series" eyebrow="MORE TO WATCH" items={items.filter((item) => item.type !== "anime").slice(0, 8)} href="/movie" />
       </>}
       <section id="library" className="scroll-mt-52 space-y-5" aria-label="Browse the library">
         <div className="relative">
@@ -190,6 +186,13 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
         <CategoryFilter categories={cats} years={years} activeSlug={resolvedCategory?.slug} activeYear={yearFilter} activeSort={sortOption} baseQuery={{ q, type: typeFilter, year: yearFilter, sort: explicitSort }} />
       </section>
+
+      {!hasBrowseFilters && <>
+        <MediaRow title="Latest Added" eyebrow="FRESH IN THE VAULT" items={items.slice(0, 8)} />
+        <MediaRow title="New Episodes" eyebrow="RECENTLY PUBLISHED" items={updatedTitles} href="/calendar" />
+        <MediaRow title="Explore Anime" eyebrow="ANIME PICKS" items={items.filter((item) => item.type === "anime").slice(0, 8)} href="/anime" />
+        <MediaRow title="Movies & Series" eyebrow="MORE TO WATCH" items={items.filter((item) => item.type !== "anime").slice(0, 8)} href="/movie" />
+      </>}
 
       <MediaGrid items={items} />
       {items.length === 0 && (
