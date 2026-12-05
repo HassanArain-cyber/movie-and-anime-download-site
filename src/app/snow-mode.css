@@ -94,7 +94,7 @@
   from { transform: translate3d(0, -17vh, 0) rotate(0deg); }
   to { transform: translate3d(var(--snow-drift), 117vh, 0) rotate(190deg); }
 }
-.vault-snowfall[data-paused="true"] .vault-snow-particle { animation-play-state: paused; }
+html[data-vault-snow-tab-hidden="true"] .vault-snowfall .vault-snow-particle { animation-play-state: paused; }
 
 /* Snow resting on actual cards, instead of behind the entire interface. */
 html[data-vault-snow="on"] :is(.vault-card-poster, .vault-hero, .vault-detail, .vault-season) {

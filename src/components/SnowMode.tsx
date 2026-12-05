@@ -1,48 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { createSnowParticles, readSnowPreference, SNOW_MODE_STORAGE_KEY } from "@/lib/snow-mode";
 
 const particles = createSnowParticles(56);
+const SNOW_CHANGE_EVENT = "vault-snow-preference-change";
+let temporaryPreference = false;
+
+function getSnowSnapshot(): boolean {
+  try {
+    const stored = window.localStorage.getItem(SNOW_MODE_STORAGE_KEY);
+    return stored === null ? temporaryPreference : readSnowPreference(stored);
+  } catch {
+    return temporaryPreference;
+  }
+}
+
+function subscribeToSnow(onChange: () => void): () => void {
+  window.addEventListener(SNOW_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SNOW_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getServerSnowSnapshot(): boolean {
+  return false;
+}
 
 /**
- * Opt-in cosmetic layer. Fixed particles render outside the sticky navbar so
- * backdrop filtering cannot trap them. No libraries, timers, API or DB writes.
+ * Opt-in cosmetic layer. SSR always begins off to prevent hydration mismatch.
+ * useSyncExternalStore safely restores local preference during hydration.
+ * Fixed particles render outside the sticky navbar and don't block taps.
  */
 export default function SnowMode() {
-  const [enabled, setEnabled] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const [pageHidden, setPageHidden] = useState(false);
+  const enabled = useSyncExternalStore(subscribeToSnow, getSnowSnapshot, getServerSnowSnapshot);
 
   useEffect(() => {
-    try {
-      setEnabled(readSnowPreference(window.localStorage.getItem(SNOW_MODE_STORAGE_KEY)));
-    } catch {
-      // Private browsing and storage restrictions must not break the page.
-    }
-    setHydrated(true);
-    const updateVisibility = () => setPageHidden(document.hidden);
+    document.documentElement.dataset.vaultSnow = enabled ? "on" : "off";
+    return () => { delete document.documentElement.dataset.vaultSnow; };
+  }, [enabled]);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      document.documentElement.dataset.vaultSnowTabHidden = document.hidden ? "true" : "false";
+    };
     updateVisibility();
     document.addEventListener("visibilitychange", updateVisibility);
     return () => {
       document.removeEventListener("visibilitychange", updateVisibility);
-      delete document.documentElement.dataset.vaultSnow;
+      delete document.documentElement.dataset.vaultSnowTabHidden;
     };
   }, []);
 
-  useEffect(() => {
-    if (hydrated) document.documentElement.dataset.vaultSnow = enabled ? "on" : "off";
-  }, [enabled, hydrated]);
-
   const toggle = () => {
     const next = !enabled;
-    setEnabled(next);
+    temporaryPreference = next;
     try {
       window.localStorage.setItem(SNOW_MODE_STORAGE_KEY, next ? "on" : "off");
     } catch {
-      // Still toggle this tab when persistent storage is unavailable.
+      // Storage-disabled browsers still support the visual switch for this tab.
     }
+    window.dispatchEvent(new Event(SNOW_CHANGE_EVENT));
   };
 
   return (
@@ -62,10 +83,10 @@ export default function SnowMode() {
         </svg>
         <span className="vault-snow-toggle-status" aria-hidden="true" />
       </button>
-      {hydrated && enabled && (
+      {enabled && (
         <>
           <div className="vault-snow-ambience" aria-hidden="true" />
-          <div data-testid="vault-snowfall" className="vault-snowfall" data-paused={pageHidden} aria-hidden="true">
+          <div data-testid="vault-snowfall" className="vault-snowfall" aria-hidden="true">
             {particles.map((flake, index) => {
               const style = {
                 "--snow-x": flake.x + "%",
