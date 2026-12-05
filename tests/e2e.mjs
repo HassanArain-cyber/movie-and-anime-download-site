@@ -594,7 +594,10 @@ assert.equal(await quickDialog.getByRole("link", { name: /View details/ }).count
 await page.keyboard.press("Escape");
 await quickDialog.waitFor({ state: "hidden" });
 assert.equal(await firstPreview.evaluate((element) => document.activeElement === element), true, "preview returns keyboard focus to its trigger");
-assert.equal(await page.getByRole("link", { name: "Gojo's Vault" }).count(), 0, "brand title must be removed");
+// Quick preview intentionally scrolls to its poster. Reset the scroll before
+// the pre-existing top-of-page scroll-control regression test.
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+await page.waitForFunction(() => window.scrollY <= 2);
 assert.equal(await page.getByRole("link", { name: "Gojo's Vault" }).count(), 0, "brand title must be removed");
 const introToggle = page.locator("summary").filter({ hasText: "Show or hide Vault introduction" });
 assert.equal(await page.locator(".vault-hero").isVisible(), false, "hero starts collapsed");
