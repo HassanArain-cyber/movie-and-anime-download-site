@@ -21,7 +21,7 @@ test("Winter toggle is a real accessible button; initial HTML is hydration safe"
 
 test("Snow overlay cannot block taps; CSS respects reduced motion and mobile density", () => {
   const css = readFileSync("src/app/winter.css", "utf8");
-  assert.match(css, /\.vault-snow-field\s*\{[^}]*pointer-events:\s*none/s);
+  assert.match(css, /\.vault-snow-field\s*\{[^}]*pointer-events:\s*none/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /\.vault-snow-field\s*\{\s*display:\s*none !important;/);
   assert.match(css, /\.vault-snowflake:nth-child\(n \+ 20\)/);
