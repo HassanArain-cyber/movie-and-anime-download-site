@@ -157,20 +157,18 @@ try {
   await snowToggle.waitFor();
   const toggleBounds = await snowToggle.boundingBox();
   assert.ok(toggleBounds && toggleBounds.x >= 0 && toggleBounds.x + toggleBounds.width <= 390);
-  assert.equal(await snowToggle.getAttribute("aria-pressed"), "false");
-  assert.equal(await snowfall.count(), 0);
-  await snowToggle.click();
   await snowfall.waitFor();
   assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "on");
-  assert.equal(await snowToggle.getAttribute("aria-pressed"), "true");
-  assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "on");
-  await page.reload({ waitUntil: "networkidle" });
-  await snowfall.waitFor();
   assert.equal(await snowToggle.getAttribute("aria-pressed"), "true");
   await snowToggle.click();
   await snowfall.waitFor({ state: "hidden" });
   assert.equal(await page.locator("html").getAttribute("data-vault-snow"), "off");
   assert.equal(await page.evaluate(() => localStorage.getItem("vault:snow-mode:v1")), "off");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator('html[data-vault-snow="off"]').waitFor();
+  assert.equal(await snowfall.count(), 0);
+  await snowToggle.click();
+  await snowfall.waitFor();
 
   // Link audit cards must take Admin directly to the right anime/movie and
   // must not present an inconclusive HEAD check as a yellow broken warning.
