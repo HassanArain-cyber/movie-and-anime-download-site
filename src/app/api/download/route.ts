@@ -41,7 +41,7 @@ async function legacyResponse(req: Request, url: string) {
     "Content-Type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
     "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, no-store",
+    "Cache-Control": "private, no-store, no-transform",
     "X-Content-Type-Options": "nosniff",
   });
   if (info.size === 0) {
