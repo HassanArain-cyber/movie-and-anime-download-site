@@ -1,4 +1,6 @@
 import { assertActiveContent } from "@/lib/content-state";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { pipeline } from "node:stream/promises";
 import { NextResponse } from "next/server";
 import { createReadStream } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
@@ -11,8 +13,7 @@ import { signedObjectUrl } from "@/lib/storage";
 import { isLegacyUpload, isR2Url, safeExternalUrl } from "@/lib/media-links";
 import { ApiError, errorResponse, positiveId } from "@/lib/validation";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const config = { api: { bodyParser: false, responseLimit: false } };
 
 const MIME: Record<string, string> = {
   ".mp4": "video/mp4", ".m4v": "video/x-m4v", ".webm": "video/webm",
@@ -110,9 +111,27 @@ async function handle(req: Request) {
   return redirect(external);
 }
 
-export async function GET(req: Request) {
-  try { return await handle(req); } catch (error) { return errorResponse(error); }
-}
-export async function HEAD(req: Request) {
-  try { return await handle(req); } catch (error) { return errorResponse(error); }
+// Legacy clients use HEAD to determine file size before requesting ranges.
+// The Node API response preserves the length calculated from the local file.
+export default async function download(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    res.status(405).end();
+    return;
+  }
+
+  const headers = new Headers();
+  if (req.headers.range) headers.set("Range", req.headers.range);
+  const request = new Request(new URL(req.url ?? "/", "http://localhost"), {
+    method: req.method,
+    headers,
+  });
+  const response = await handle(request).catch(errorResponse);
+  res.statusCode = response.status;
+  response.headers.forEach((value, name) => res.setHeader(name, value));
+  if (req.method === "HEAD" || !response.body) {
+    res.end();
+    return;
+  }
+  await pipeline(Readable.fromWeb(response.body as import("node:stream/web").ReadableStream), res);
 }
