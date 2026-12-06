@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   // WhatsApp and other link-preview clients only read the HTML <head>.
   // Dynamic title/OG metadata must be resolved there, not streamed into <body>.
   // Disables metadata streaming (slightly slower first byte on detail pages).

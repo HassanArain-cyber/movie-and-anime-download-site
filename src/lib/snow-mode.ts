@@ -12,7 +12,7 @@ export type SnowParticle = Readonly<{
 }>;
 
 export function readSnowPreference(value: string | null): boolean {
-  return value === "on";
+  return value === null || value === "on";
 }
 
 /** Constant-cost particles, with fewer rendered at narrow viewports via CSS. */
