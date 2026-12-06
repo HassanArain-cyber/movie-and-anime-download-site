@@ -16,7 +16,7 @@ function fixture(ready: boolean) {
     "server-only": {}, "drizzle-orm": drizzle, "./validation": { ApiError },
     "@/db": { pool: { query: async (sql: string) => { calls.push(sql); return { rows: sql.includes("to_regclass") ? [{ ready }] : [{ active: false }] }; } } },
   };
-  vm.runInNewContext(ts.transpileModule(read("src/lib/content-state.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: loaded, exports: loaded.exports, Date, require: (name: string) => { assert.ok(name in imports, `Unexpected import ${name}`); return imports[name]; } });
+  vm.runInNewContext(ts.transpileModule(read("src/lib/content-state.node.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: loaded, exports: loaded.exports, Date, require: (name: string) => { assert.ok(name in imports, `Unexpected import ${name}`); return imports[name]; } });
   return { api: loaded.exports, calls };
 }
 test("before 0008, reads do not reference missing tables and new lifecycle writes fail closed", async () => {
