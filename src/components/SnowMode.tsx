@@ -6,14 +6,15 @@ import { createSnowParticles, readSnowPreference, SNOW_MODE_STORAGE_KEY } from "
 
 const particles = createSnowParticles(56);
 const SNOW_CHANGE_EVENT = "vault-snow-preference-change";
-let temporaryPreference = false;
+let temporaryPreference: boolean | undefined;
 
 function getSnowSnapshot(): boolean {
+  if (temporaryPreference !== undefined) return temporaryPreference;
   try {
     const stored = window.localStorage.getItem(SNOW_MODE_STORAGE_KEY);
-    return stored === null ? temporaryPreference : readSnowPreference(stored);
+    return readSnowPreference(stored);
   } catch {
-    return temporaryPreference;
+    return readSnowPreference(null);
   }
 }
 
@@ -35,10 +36,11 @@ export function SnowModeToggle() {
 
   const toggle = () => {
     const next = !enabled;
-    temporaryPreference = next;
     try {
       window.localStorage.setItem(SNOW_MODE_STORAGE_KEY, next ? "on" : "off");
+      temporaryPreference = undefined;
     } catch {
+      temporaryPreference = next;
       // Storage-disabled browsers still support the visual switch for this tab.
     }
     window.dispatchEvent(new Event(SNOW_CHANGE_EVENT));
@@ -63,7 +65,7 @@ export function SnowModeToggle() {
 }
 
 /**
- * Opt-in cosmetic layer. SSR always begins off to prevent hydration mismatch.
+ * Start animation after hydration so a saved Off preference never flashes snow.
  * useSyncExternalStore safely restores local preference during hydration.
  * Fixed particles render outside the sticky navbar and don't block taps.
  */
