@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSnowParticles, readSnowPreference, SNOW_MODE_STORAGE_KEY } from "../src/lib/snow-mode";
 
-test("snow mode starts disabled without explicit opt-in", () => {
+test("snow starts on for a new visitor and respects saved preferences", () => {
   assert.equal(SNOW_MODE_STORAGE_KEY, "vault:snow-mode:v1");
-  assert.equal(readSnowPreference(null), false);
+  assert.equal(readSnowPreference(null), true);
   assert.equal(readSnowPreference("off"), false);
   assert.equal(readSnowPreference("unexpected"), false);
   assert.equal(readSnowPreference("on"), true);
