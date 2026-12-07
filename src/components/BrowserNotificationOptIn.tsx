@@ -79,19 +79,15 @@ export default function BrowserNotificationOptIn() {
   }, []);
 
   const dialog = useRef<HTMLDialogElement>(null);
-  const [promptOpen, setPromptOpen] = useState(false);
   const eligible = !!data && pushState === "off" && !enabled;
   useEffect(() => {
     if (!eligible || Notification.permission !== "default") return;
     try {
       if (localStorage.getItem(PROMPT_KEY)) return;
+      dialog.current?.showModal();
       localStorage.setItem(PROMPT_KEY, "seen");
-      setPromptOpen(true);
     } catch { /* Keep manual opt-in available when storage is blocked. */ }
   }, [eligible]);
-  useEffect(() => {
-    if (promptOpen && dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, [promptOpen]);
 
   const togglePush = async () => {
     if (pushPending || !pushKey || !data) return;
@@ -175,16 +171,15 @@ export default function BrowserNotificationOptIn() {
   }, [data, enabled, pushState]);
 
   return (<>
-    {promptOpen && createPortal(
+    {eligible && createPortal(
       <dialog ref={dialog} aria-labelledby="vault-alert-prompt-title"
-        onCancel={() => setPromptOpen(false)}
         className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-violet-400/30 bg-neutral-950 p-5 text-white shadow-xl backdrop:bg-black/65">
         <h2 id="vault-alert-prompt-title" className="text-lg font-bold">Allow episode notifications?</h2>
         <p className="mt-2 text-sm text-neutral-300">Get notified when a title you follow has a new episode.</p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className="rounded-lg px-4 py-2 text-sm" onClick={() => setPromptOpen(false)}>Not now</button>
+          <button type="button" className="rounded-lg px-4 py-2 text-sm" onClick={() => dialog.current?.close()}>Not now</button>
           <button type="button" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold"
-            onClick={() => { setPromptOpen(false); void togglePush(); }}>Allow</button>
+            onClick={() => { dialog.current?.close(); void togglePush(); }}>Allow</button>
         </div>
       </dialog>, document.body)}
     <div className="mx-1 mb-2 rounded-xl border border-violet-400/15 bg-violet-500/[.07] p-3">
