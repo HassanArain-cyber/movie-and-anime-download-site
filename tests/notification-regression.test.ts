@@ -45,7 +45,7 @@ test("successful bootstrap renders Follow and preserves all five statuses for a 
 });
 
 test("0008 absence is explicitly supported for notification reads; migration status is not inferred from Git", () => {
-  const source = readFileSync("src/lib/content-state.ts", "utf8");
+  const source = readFileSync("src/lib/content-state.node.ts", "utf8");
   assert.match(source, /if \(!ready\) return "TRUE"/);
   const migration = readFileSync("drizzle/0007_anime_notifications.sql", "utf8");
   for (const table of ["subscribers", "anime_follows", "episode_publications", "episode_notifications"]) {

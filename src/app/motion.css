@@ -1,0 +1,134 @@
+/*
+ * Cinema-inspired motion for the public Vault.
+ * All content is visible before hydration and with JavaScript disabled.
+ * Motion uses compositor-friendly opacity and transforms; no layout shifts,
+ * external animation libraries, or infinite animations on mobile.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vault-cinematic-enter {
+    from { opacity: .72; transform: translate3d(0, 13px, 0) scale(.988); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes vault-cinematic-fade {
+    from { opacity: .78; }
+    to { opacity: 1; }
+  }
+
+  .vault-poster-grid .vault-card.vault-motion-play {
+    animation: vault-cinematic-enter 500ms cubic-bezier(.2, .75, .2, 1) var(--vault-enter-delay, 0ms) backwards;
+  }
+
+  /* Structural panels keep their true geometry throughout the transition.
+     Scaling a hero makes 44px mobile tap targets measure below 44px. */
+  :is(.vault-hero, .vault-detail, .vault-season).vault-motion-play {
+    animation: vault-cinematic-fade 420ms ease-out backwards;
+  }
+
+  .vault-card {
+    transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .vault-card .vault-card-poster {
+    transition: box-shadow 330ms ease, border-color 330ms ease;
+  }
+
+  /* Shimmer only on intentional mouse/trackpad hover, never in idle loops. */
+  .vault-card .vault-card-poster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 24%, rgb(225 183 255 / 0%) 42%, rgb(244 216 255 / 19%) 52%, transparent 64%);
+    transform: translate3d(-115%, 0, 0);
+    transition: transform 650ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .vault-card .vault-card-poster img {
+    transition: transform 470ms cubic-bezier(.22, 1, .36, 1), opacity 250ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .vault-card:hover {
+      transform: translate3d(0, -6px, 0);
+    }
+    .vault-card:hover .vault-card-poster,
+    .vault-card:focus-visible .vault-card-poster {
+      box-shadow: 0 12px 28px rgb(0 0 0 / 30%), 0 0 0 1px rgb(196 162 255 / 36%);
+    }
+    .vault-card:hover .vault-card-poster::after,
+    .vault-card:focus-visible .vault-card-poster::after {
+      transform: translate3d(115%, 0, 0);
+    }
+  }
+
+  .vault-card:focus-visible {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  @keyframes vault-gradient-drift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .vault-gradient-text {
+    background-size: 210% 100%;
+    animation: vault-gradient-drift 9s ease-in-out infinite;
+  }
+
+  .vault-primary,
+  .vault-secondary {
+    transition: transform 220ms cubic-bezier(.2, .8, .2, 1), box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
+  }
+
+  .vault-primary:hover,
+  .vault-secondary:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+
+  .vault-primary:active,
+  .vault-secondary:active {
+    transform: translate3d(0, 0, 0) scale(.985);
+  }
+
+  .vault-primary > span,
+  .vault-secondary > span {
+    display: inline-block;
+    transition: transform 220ms ease;
+  }
+
+  .vault-primary:hover > span,
+  .vault-secondary:hover > span {
+    transform: translateX(3px);
+  }
+
+  .vault-season[open] > div {
+    animation: vault-cinematic-fade 240ms ease-out both;
+  }
+
+  /* Keep the subtle background glow to larger screens; avoid continuous
+     full-panel painting on phones or touch devices. */
+  @media (min-width: 768px) and (hover: hover) {
+    @keyframes vault-ambient-glow {
+      0%, 100% { transform: translate3d(-1.5%, 0, 0) scale(1); opacity: .72; }
+      50% { transform: translate3d(2%, -1%, 0) scale(1.05); opacity: 1; }
+    }
+
+    details[open] > .vault-hero::after {
+      animation: vault-ambient-glow 12s ease-in-out infinite;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.vault-card, .vault-hero, .vault-detail, .vault-season).vault-motion-play,
+  .vault-gradient-text,
+  .vault-season[open] > div,
+  details[open] > .vault-hero::after {
+    animation: none !important;
+  }
+  .vault-card .vault-card-poster::after {
+    display: none;
+  }
+}

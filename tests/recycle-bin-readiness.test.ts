@@ -69,7 +69,7 @@ async function engine() {
 }
 
 /** Fresh module load so the ready/failure cache never hides a state change. */
-const lifecycle = (db: Awaited<ReturnType<typeof engine>>) => load("src/lib/content-state.ts", db.run);
+const lifecycle = (db: Awaited<ReturnType<typeof engine>>) => load("src/lib/content-state.node.ts", db.run);
 
 test("reproduction: the bin guard must not require the table to live in the public schema", async () => {
   const db = await engine();
@@ -150,7 +150,7 @@ test("the notification readiness guard resolves relations the same way its queri
 test("guards keep using the unqualified name its runtime queries use", () => {
   // Regression guard against reintroducing a schema-qualified probe that can
   // disagree with the unqualified feature queries in either direction.
-  for (const file of ["src/lib/content-state.ts", "src/lib/notifications/readiness.ts"]) {
+  for (const file of ["src/lib/content-state.node.ts", "src/lib/notifications/readiness.ts"]) {
     const source = readFileSync(file, "utf8");
     assert.doesNotMatch(source, /to_regclass\('public\./, `${file} must resolve names like its queries`);
     assert.match(source, /to_regclass\('content_state'\)|to_regclass\('subscribers'\)/);
