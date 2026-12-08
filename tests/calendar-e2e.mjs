@@ -47,7 +47,7 @@ try {
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Admin Dashboard" }).waitFor();
-  await page.getByRole("button", { name: "Release Calendar" }).click();
+  await page.getByLabel("Section", { exact: true }).selectOption("calendar");
   await page.getByRole("heading", { name: "Add release" }).waitFor();
   await page.getByLabel("Anime / release title").fill(title);
   await page.getByLabel("Release type").selectOption("episode");
@@ -97,7 +97,7 @@ try {
   await page.getByText("Episode 8", { exact: true }).first().waitFor(); // Other seeded events may also have episode 8.
 
   await page.goto(base + "/admin", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Release Calendar" }).click();
+  await page.getByLabel("Section", { exact: true }).selectOption("calendar");
   const item = page.getByText(title, { exact: true });
   await item.waitFor();
   await item.locator("xpath=../..").getByRole("button", { name: "Edit" }).click();
