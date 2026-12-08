@@ -49,8 +49,8 @@ try {
   await page.goto(`${base}/admin`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Password", { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || "test-admin-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  for (const [kind, table, tab, heading] of [["comments", "comments", "Comment moderation", "Comment moderation"], ["requests", "contact_requests", "requests", "Submitted requests"]]) {
-    await page.getByRole("navigation", { name: "Admin sections" }).getByRole("button", { name: tab, exact: true }).click();
+  for (const [kind, table, tab, heading] of [["comments", "comments", "moderation", "Comment moderation"], ["requests", "contact_requests", "requests", "Submitted requests"]]) {
+    await page.getByLabel("Section", { exact: true }).selectOption(tab);
     const section = page.getByRole("region", { name: heading, exact: true }), button = section.getByRole("button", { name: "Delete All", exact: true });
     const beforeCount = await count(table);
     accept = false; await button.click();
