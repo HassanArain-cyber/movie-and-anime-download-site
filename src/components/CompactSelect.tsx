@@ -1,13 +1,13 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 
-export interface SelectOption { value: string; label: string }
+export interface SelectOption { value: string; label: string; group?: string }
 
 /** App-owned popup avoids Android's full-screen native select dialog. */
-export default function CompactSelect({ label, value, options, onChange, active = false }: {
-  label: string; value: string; options: SelectOption[]; onChange: (value: string) => void; active?: boolean;
+export default function CompactSelect({ label, value, options, onChange, active = false, disabled = false }: {
+  label: string; value: string; options: SelectOption[]; onChange: (value: string) => void; active?: boolean; disabled?: boolean;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -48,9 +48,9 @@ export default function CompactSelect({ label, value, options, onChange, active 
   useEffect(() => {
     menu.current?.querySelector(`[data-index="${focused}"]`)?.scrollIntoView({ block: "nearest" });
   }, [focused, position]);
-  const choose = (next: string) => { close(); onChange(next); };
+  const choose = (next: string) => { close(); if (!disabled) onChange(next); };
   return <>
-    <button ref={trigger} type="button" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={Boolean(position)} aria-controls={position ? id : undefined}
+    <button disabled={disabled} ref={trigger} type="button" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={Boolean(position)} aria-controls={position ? id : undefined}
       title={options.find((option) => option.value === value)?.label}
       data-active={active} data-value={value} className="vault-select flex items-center justify-between gap-1 text-left"
       onClick={() => position ? close() : open()} onKeyDown={(event) => {
@@ -59,7 +59,7 @@ export default function CompactSelect({ label, value, options, onChange, active 
       <span className="min-w-0 truncate">{options.find((option) => option.value === value)?.label ?? "Select"}</span>
       <span aria-hidden="true" className="shrink-0 text-neutral-400">⌄</span>
     </button>
-    {position && createPortal(<div ref={menu} id={id} role="listbox" aria-label={label} tabIndex={-1} aria-activedescendant={`${id}-${focused}`} className="vault-select-menu"
+    {position && !disabled && createPortal(<div ref={menu} id={id} role="listbox" aria-label={label} tabIndex={-1} aria-activedescendant={`${id}-${focused}`} className="vault-select-menu"
       style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.height }}
       onScroll={(event) => event.stopPropagation()} onKeyDown={(event) => {
         if (event.key === "Escape") { event.preventDefault(); close(); }
@@ -74,10 +74,12 @@ export default function CompactSelect({ label, value, options, onChange, active 
           if (index >= 0) setFocused(index);
         }
       }}>
-      {options.map((option, index) => <div key={option.value} id={`${id}-${index}`} role="option" aria-selected={option.value === value} data-value={option.value} data-index={index}
+      {options.map((option, index) => <Fragment key={option.value}>
+        {option.group && options[index - 1]?.group !== option.group && <div role="presentation" className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-violet-300">{option.group}</div>}
+        <div id={`${id}-${index}`} role="option" aria-selected={option.value === value} data-value={option.value} data-index={index}
         className={`vault-select-option ${index === focused ? "is-focused" : ""}`} onPointerMove={(event) => { if (event.pointerType === "mouse") setFocused(index); }} onClick={() => choose(option.value)}>
         <span className="min-w-0 break-words">{option.label}</span><span aria-hidden="true">{option.value === value ? "✓" : ""}</span>
-      </div>)}
+      </div></Fragment>)}
     </div>, document.body)}
   </>;
 }

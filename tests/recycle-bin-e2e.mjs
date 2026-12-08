@@ -1,3 +1,4 @@
+import { chooseAdminSection } from "./admin-section.mjs";
 // Disposable PostgreSQL + local mock R2 ONLY. Never target a live deployment.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -75,7 +76,7 @@ try {
     await page.getByPlaceholder("Password", { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || "test-admin-password");
     await page.getByRole("button", { name: /Log in|Sign in/i }).click();
   }
-  await page.getByLabel("Section", { exact: true }).selectOption("links");
+  await chooseAdminSection(page, "links");
   await page.getByLabel("Link batch anime or series").selectOption(String(title.id));
   await page.getByLabel("Link batch season").selectOption(String(season.id));
   await page.getByText("Select episode range to delete", { exact: true }).click();
@@ -89,7 +90,7 @@ try {
   assert.equal((await anon(`/api/download?id=${external.id}`)).response.status, 404);
   assert.equal((await anon(`/api/download?id=${privateLink.id}`)).response.status, 404);
   assert.equal((await anon(`/api/comments?mediaId=${title.id}&episodeId=${episode}`)).response.status, 404);
-  await page.getByLabel("Section", { exact: true }).selectOption("recycle");
+  await chooseAdminSection(page, "recycle");
   await page.getByRole("button", { name: `${key} 10 deleted episodes`, exact: true }).click();
   await page.getByRole("button", { name: "Season 1 10 deleted", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(`^Restore ${key}.*Episode 13(?: ·|$)`) }).click();
@@ -100,7 +101,7 @@ try {
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM comment_likes WHERE comment_id=$1", [parent])).rows[0].n, 1);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM comment_reports WHERE comment_id=$1", [parent])).rows[0].n, 1);
   // Single and all episode delete options are also reversible.
-  await page.getByLabel("Section", { exact: true }).selectOption("links");
+  await chooseAdminSection(page, "links");
   await page.getByLabel("Link batch anime or series").selectOption(String(title.id));
   await page.getByLabel("Link batch season").selectOption(String(season.id));
   await page.getByRole("button", { name: "Refresh season", exact: true }).click();
@@ -116,7 +117,7 @@ try {
   ok(await admin(`/api/seasons/${season.id}`, "DELETE"));
   assert.equal((await admin("/api/admin/recycle-bin", "POST", { action: "restore", kind: "episode", id: ids[21] })).response.status, 409);
   assert.equal(ok(await admin(`/api/media/${title.id}`)).seasons.length, 0);
-  await page.getByLabel("Section", { exact: true }).selectOption("recycle");
+  await chooseAdminSection(page, "recycle");
   await page.getByRole("button", { name: `${key} 1 deleted episode`, exact: true }).click();
   await page.getByRole("button", { name: "Season 1 1 deleted", exact: true }).click();
   const restoreSeasonEpisodes = page.getByRole("button", { name: `Restore all deleted episodes in ${key}, Season 1`, exact: true });
