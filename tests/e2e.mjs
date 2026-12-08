@@ -1271,6 +1271,16 @@ await jump.press("Enter");
 await page.getByText("That episode is not listed in this season.").waitFor();
 await jump.fill("1");
 await jump.press("Enter");
+const episodeCard = page.locator(`#episode-${browserEpisodes[0].id} button[aria-expanded]`);
+await episodeCard.waitFor();
+for (const width of [360, 1024]) {
+  await page.setViewportSize({ width, height: 820 });
+  const columns = await episodeCard.evaluate(el => getComputedStyle(el.closest('[id^="episode-"]').parentElement).gridTemplateColumns.split(" ").length);
+  assert.equal(columns, width === 360 ? 3 : 6);
+}
+const watchedControl = page.getByRole("button", { name: "Mark episode 1 watched", exact: true });
+await watchedControl.click();
+await page.getByRole("button", { name: "Mark episode 1 unwatched", exact: true }).click();
 const firstSourceReport = page.locator(`#episode-${browserEpisodes[0].id}`).getByRole("button", { name: "Report broken link" }).first();
 await firstSourceReport.click();
 await page.getByRole("button", { name: "Reported", exact: true }).waitFor();

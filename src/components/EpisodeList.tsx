@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PosterImage from "./PosterImage";
+import styles from "./EpisodeGrid.module.css";
+import type { CSSProperties } from "react";
 import DownloadOptions from "./DownloadOptions";
 import { saveContinueEpisode, setEpisodeWatched, useWatchedEpisodeIds } from "./ContinueWatching";
 import type { DownloadLink, EpisodeWithLinks, VideoQuality } from "@/lib/types";
@@ -37,7 +40,7 @@ function choiceLabel(choice: BulkQualityChoice): string {
   return qualityDisplay(choice);
 }
 
-export default function EpisodeList({ seasonNumber, episodes, mediaId, copyWebsite, mediaTitle, mediaSlug, mediaType, posterUrl, totalEpisodes }: { seasonNumber: number; episodes: EpisodeWithLinks[]; mediaId: number; copyWebsite?: string | null; mediaTitle?: string; mediaSlug?: string; mediaType?: "anime" | "series"; posterUrl?: string | null; totalEpisodes?: number }) {
+export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, copyWebsite, mediaTitle, mediaSlug, mediaType, posterUrl, totalEpisodes }: { artwork: Record<number, string | undefined>; seasonNumber: number; episodes: EpisodeWithLinks[]; mediaId: number; copyWebsite?: string | null; mediaTitle?: string; mediaSlug?: string; mediaType?: "anime" | "series"; posterUrl?: string | null; totalEpisodes?: number }) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [jumpError, setJumpError] = useState("");
   const watched = useWatchedEpisodeIds(mediaId);
@@ -53,9 +56,7 @@ export default function EpisodeList({ seasonNumber, episodes, mediaId, copyWebsi
       if (id && episodes.some((ep) => ep.id === id)) {
         setOpenId(id);
         const target = document.getElementById(`episode-${id}`);
-        const season = target?.closest("details");
-        if (season) season.open = true;
-        requestAnimationFrame(() => target?.scrollIntoView({ block: "start" }));
+        requestAnimationFrame(() => target?.querySelector("button[aria-expanded]")?.scrollIntoView({ block: "start" }));
       }
     };
     const timer = setTimeout(syncHash, 0);
@@ -167,13 +168,60 @@ export default function EpisodeList({ seasonNumber, episodes, mediaId, copyWebsi
         requestAnimationFrame(() => {
           const row = document.getElementById(`episode-${episode.id}`);
           row?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus({ preventScroll: true });
-          row?.scrollIntoView({ block: "start" });
+          row?.querySelector("button[aria-expanded]")?.scrollIntoView({ block: "start" });
         });
       }}>
         <label className="text-sm text-neutral-300">Jump to episode <input name="episode" type="number" min="1" required onChange={() => setJumpError("")} className="ml-1 w-20 rounded border border-neutral-700 bg-neutral-950 px-2 py-2" /></label>
         <button className="rounded border border-violet-500/40 px-3 py-2 text-sm text-purple-200">Go</button>
         {jumpError && <span role="alert" className="text-xs text-amber-200">{jumpError}</span>}
       </form>}
+      <div className={styles.grid}>
+        {episodes.map((ep, index) => {
+          const open = openId === ep.id;
+          return (
+            <div key={ep.id} id={`episode-${ep.id}`} className={styles.entry} style={{ "--card-order": index * 2, "--panel-mobile": Math.floor(index / 3) * 6 + 5, "--panel-wide": Math.floor(index / 6) * 12 + 11 } as CSSProperties}>
+              <div className={styles.card} data-open={open}>
+                <label className={styles.check} title={`Select Episode ${ep.episodeNumber}`}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(ep.id)}
+                    disabled={bulkBusy}
+                    onChange={(event) => toggleEpisode(ep.id, event.target.checked)}
+                    aria-label={`Select episode ${ep.episodeNumber} for bulk download`}
+                    className="h-4 w-4 accent-violet-500"
+                  />
+                </label>
+                <button type="button" onClick={() => { setOpenId(open ? null : ep.id); if (!open && mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${ep.id}`, episodeNumber: ep.episodeNumber, posterUrl, totalEpisodes }); }} aria-label={`Episode ${ep.episodeNumber}${ep.title ? " · " + ep.title : ""}${watched.has(ep.id) ? " · Watched" : ""}`} aria-expanded={open} aria-controls={`episode-info-${ep.id}`} className={styles.trigger}>
+                  <span className={styles.art}>
+                    {(artwork[ep.id] || posterUrl) && <PosterImage src={artwork[ep.id] || posterUrl || null} title={mediaTitle || "Episode"} sizes="(min-width: 768px) 14vw, 31vw" className="object-cover" />}
+                    <span className={styles.number}>{ep.episodeNumber}</span>
+                    {watched.has(ep.id) && <span aria-label="Watched" className={styles.watched}>✓</span>}
+                  </span>
+                  <span className={styles.title}>{ep.title || `Episode ${ep.episodeNumber}`}</span>
+                  {ep.duration && <span className="block text-xs text-neutral-400">{ep.duration}</span>}
+                </button>
+              </div>
+              {open && <div id={`episode-info-${ep.id}`} className={`${styles.panel} space-y-3 rounded-xl border border-violet-400/25 bg-neutral-950 px-3 py-3 sm:px-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-400/15 bg-violet-500/[.06] px-3 py-2">
+                  <span className="text-xs text-neutral-400">Your progress · saved on this device</span>
+                  <button type="button" aria-label={watched.has(ep.id) ? `Mark episode ${ep.episodeNumber} unwatched` : `Mark episode ${ep.episodeNumber} watched`}
+                    onClick={() => {
+                      setEpisodeWatched(mediaId, ep.id, !watched.has(ep.id));
+                      if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${ep.id}`, episodeNumber: ep.episodeNumber, posterUrl, totalEpisodes });
+                    }}
+                    className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-bold transition ${watched.has(ep.id) ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200" : "border-violet-400/30 bg-violet-600/20 text-purple-200 hover:bg-violet-600/35"}`}>
+                    {watched.has(ep.id) ? "✓ Watched" : "Mark watched"}
+                  </button>
+                </div>
+                {!ep.downloadLinks?.length && <p className="text-sm text-neutral-500">No download links for this episode.</p>}
+                {!!ep.downloadLinks?.length && <DownloadOptions reportContext={`${mediaTitle || "Title #" + mediaId} · Season ${seasonNumber} · Episode ${ep.episodeNumber}`} links={ep.downloadLinks} copyWebsite={copyWebsite} />}
+
+                <CommentSection mediaId={mediaId} episodeId={ep.id} enabled={ep.commentsEnabled !== false} />
+              </div>}
+            </div>
+          );
+        })}
+      </div>
       <div className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900/60 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -246,53 +294,6 @@ export default function EpisodeList({ seasonNumber, episodes, mediaId, copyWebsi
         </ul>
       </div>}
 
-      <div className="divide-y divide-neutral-900 overflow-hidden rounded-lg ring-1 ring-neutral-800">
-        {episodes.map((ep) => {
-          const open = openId === ep.id;
-          return (
-            <div key={ep.id} id={`episode-${ep.id}`} className="scroll-mt-24 bg-neutral-900/40">
-              <div className="flex items-center gap-1 px-2 py-1 sm:gap-3 sm:px-4 sm:py-2">
-                <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-neutral-800" title={`Select Episode ${ep.episodeNumber}`}>
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.has(ep.id)}
-                    disabled={bulkBusy}
-                    onChange={(event) => toggleEpisode(ep.id, event.target.checked)}
-                    aria-label={`Select episode ${ep.episodeNumber} for bulk download`}
-                    className="h-4 w-4 accent-violet-500"
-                  />
-                </label>
-                <button type="button" onClick={() => { setOpenId(open ? null : ep.id); if (!open && mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${ep.id}`, episodeNumber: ep.episodeNumber, posterUrl, totalEpisodes }); }} aria-expanded={open} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md px-1 text-left hover:bg-neutral-900 sm:px-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-neutral-800 text-xs font-semibold text-neutral-300">{ep.episodeNumber}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{ep.title || `Episode ${ep.episodeNumber}`}</p>
-                    {ep.duration && <p className="text-xs text-neutral-500">{ep.duration}</p>}
-                  </div>
-                  <span className="hidden shrink-0 text-xs text-neutral-500 sm:inline">{ep.downloadLinks?.length || 0} versions</span>
-                  <svg className={`h-4 w-4 shrink-0 text-neutral-500 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                </button>
-              </div>
-              {open && <div className="space-y-3 border-t border-neutral-800 bg-neutral-950 px-3 py-3 sm:px-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-400/15 bg-violet-500/[.06] px-3 py-2">
-                  <span className="text-xs text-neutral-400">Your progress · saved on this device</span>
-                  <button type="button" aria-label={watched.has(ep.id) ? `Mark episode ${ep.episodeNumber} unwatched` : `Mark episode ${ep.episodeNumber} watched`}
-                    onClick={() => {
-                      setEpisodeWatched(mediaId, ep.id, !watched.has(ep.id));
-                      if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${ep.id}`, episodeNumber: ep.episodeNumber, posterUrl, totalEpisodes });
-                    }}
-                    className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-bold transition ${watched.has(ep.id) ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200" : "border-violet-400/30 bg-violet-600/20 text-purple-200 hover:bg-violet-600/35"}`}>
-                    {watched.has(ep.id) ? "✓ Watched" : "Mark watched"}
-                  </button>
-                </div>
-                {!ep.downloadLinks?.length && <p className="text-sm text-neutral-500">No download links for this episode.</p>}
-                {!!ep.downloadLinks?.length && <DownloadOptions reportContext={`${mediaTitle || "Title #" + mediaId} · Season ${seasonNumber} · Episode ${ep.episodeNumber}`} links={ep.downloadLinks} copyWebsite={copyWebsite} />}
-                
-                <CommentSection mediaId={mediaId} episodeId={ep.id} enabled={ep.commentsEnabled !== false} />
-              </div>}
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
