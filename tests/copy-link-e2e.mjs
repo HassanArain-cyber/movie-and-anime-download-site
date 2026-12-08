@@ -99,7 +99,7 @@ try {
   await page.getByRole("heading", { name: "Admin Dashboard" }).waitFor();
   // The field is disabled while the saved website loads, so enabled means the value is final.
   const openAppearance = async () => {
-    await page.getByRole("button", { name: "Appearance" }).click();
+    await page.getByLabel("Section", { exact: true }).selectOption("appearance");
     const region = page.getByRole("region", { name: "Copy Link website", exact: true });
     await region.getByLabel("Website to Open After Copying").and(page.locator(":enabled")).waitFor();
     return region;
@@ -117,7 +117,7 @@ try {
   assert.equal(await siteField.inputValue(), DEFAULT_SITE, "still there after a refresh");
 
   // ---- Movie editor: Link Behavior + per-link website; editing and clearing it.
-  await page.getByRole("button", { name: "media", exact: true }).click();
+  await page.getByLabel("Section", { exact: true }).selectOption("media");
   await page.getByRole("button", { name: `Copy Site Movie ${run}`, exact: true }).click();
   const movieForm = page.getByRole("form", { name: "Download link form movie", exact: true });
   await movieForm.waitFor();
@@ -208,7 +208,7 @@ try {
   const batch = ok(await admin("/api/media", { method: "POST", body: { type: "series", title: `Copy Site Series ${run}` } }), 201);
   const batchSeason = ok(await admin("/api/seasons", { method: "POST", body: { mediaId: batch.id, seasonNumber: 1 } }), 201);
   await page.goto(`${base}/admin`);
-  await page.getByRole("button", { name: "File batches", exact: true }).click();
+  await page.getByLabel("Section", { exact: true }).selectOption("bulk");
   await page.getByLabel("Bulk anime or series").selectOption(String(batch.id));
   await page.getByLabel("Bulk season").selectOption(String(batchSeason.id));
   assert.equal(await page.getByLabel("Bulk link behavior").inputValue(), "open", "Open Link stays the default");
@@ -222,7 +222,7 @@ try {
   assert.deepEqual((await details(batch.id)).seasons[0].episodes[0].downloadLinks.map(({ linkBehavior, afterCopyUrl }) => [linkBehavior, afterCopyUrl]), [["copy", null]]);
 
   // ---- Wizard: links created together with a movie follow the chosen behavior.
-  await page.getByRole("button", { name: "media", exact: true }).click();
+  await page.getByLabel("Section", { exact: true }).selectOption("media");
   await page.getByRole("button", { name: "+ Add media" }).click();
   await page.getByLabel("Title", { exact: true }).fill(`Copy Wizard Movie ${run}`);
   await page.getByLabel("Year", { exact: true }).fill("2026");
