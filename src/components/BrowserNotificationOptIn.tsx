@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useUpdates, type EpisodeNotification } from "./UpdatesProvider";
 
+const PROMPT_KEY = "vault-background-alert-prompt-v1";
 const PREF_KEY = "vault-browser-alerts-v1";
 const SEEN_KEY = "vault-browser-alerts-seen-v1";
 const CHANGE_EVENT = "vault-alert-setting-change";
@@ -75,6 +77,17 @@ export default function BrowserNotificationOptIn() {
     void check();
     return () => { active = false; };
   }, []);
+
+  const dialog = useRef<HTMLDialogElement>(null);
+  const eligible = !!data && pushState === "off" && !enabled;
+  useEffect(() => {
+    if (!eligible || Notification.permission !== "default") return;
+    try {
+      if (localStorage.getItem(PROMPT_KEY)) return;
+      dialog.current?.showModal();
+      localStorage.setItem(PROMPT_KEY, "seen");
+    } catch { /* Keep manual opt-in available when storage is blocked. */ }
+  }, [eligible]);
 
   const togglePush = async () => {
     if (pushPending || !pushKey || !data) return;
@@ -157,7 +170,18 @@ export default function BrowserNotificationOptIn() {
     for (const item of newlyObserved) void displayNotification(item).catch(() => undefined);
   }, [data, enabled, pushState]);
 
-  return (
+  return (<>
+    {eligible && createPortal(
+      <dialog ref={dialog} aria-labelledby="vault-alert-prompt-title"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-violet-400/30 bg-neutral-950 p-5 text-white shadow-xl backdrop:bg-black/65">
+        <h2 id="vault-alert-prompt-title" className="text-lg font-bold">Allow episode notifications?</h2>
+        <p className="mt-2 text-sm text-neutral-300">Get notified when a title you follow has a new episode.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="rounded-lg px-4 py-2 text-sm" onClick={() => dialog.current?.close()}>Not now</button>
+          <button type="button" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold"
+            onClick={() => { dialog.current?.close(); void togglePush(); }}>Allow</button>
+        </div>
+      </dialog>, document.body)}
     <div className="mx-1 mb-2 rounded-xl border border-violet-400/15 bg-violet-500/[.07] p-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -189,5 +213,5 @@ export default function BrowserNotificationOptIn() {
       {pushError && <p role="alert" className="mt-2 text-[11px] text-amber-200">{pushError}</p>}
       {error && <p role="alert" className="mt-2 text-[11px] text-amber-200">{error}</p>}
     </div>
-  );
+  </>);
 }
