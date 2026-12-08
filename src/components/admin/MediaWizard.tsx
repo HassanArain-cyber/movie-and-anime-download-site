@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Category, LinkBehavior, Media, MediaType, MediaWithRelations, VideoQuality } from "@/lib/types";
 import { LINK_BEHAVIORS, QUALITIES, qualityDisplay } from "@/lib/media-links";
 import { validateEpisodeLink } from "@/lib/episode-quality-batch";
@@ -10,6 +10,26 @@ import MediaImportSearch, { type ImportChoice } from "./MediaImportSearch";
 const control = "mt-1 min-h-11 w-full min-w-0 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-purple-400 disabled:opacity-60";
 const button = "min-h-11 rounded-lg border border-neutral-700 px-3 py-2 text-sm disabled:opacity-50";
 type DraftLink = { id: number; quality: VideoQuality; url: string };
+const draftKey = "vault-admin-new-title-v1";
+const textFields = ["title", "year", "categoryId", "description", "poster", "genres", "episodeCount", "externalSource", "externalId", "seasonNumber", "seasonName"] as const;
+type StoredDraft = Record<(typeof textFields)[number], string> & {
+  type: MediaType; step: number; isAnimeMovie: boolean; links: DraftLink[]; linkBehavior: LinkBehavior;
+};
+
+function readDraft(): StoredDraft | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey) || "null");
+    if (!draft || !textFields.every((key) => typeof draft[key] === "string") ||
+        !["movie", "anime", "series"].includes(draft.type) || ![0, 1].includes(draft.step) ||
+        typeof draft.isAnimeMovie !== "boolean" || !["copy", "open"].includes(draft.linkBehavior) ||
+        !Array.isArray(draft.links) || !draft.links.every((row: DraftLink) => row && Number.isSafeInteger(row.id) && QUALITIES.includes(row.quality) && typeof row.url === "string")) return null;
+    return draft;
+  } catch { return null; }
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+}
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await response.json();
@@ -21,18 +41,19 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
   categories: Category[]; initialType?: MediaType; onCancel: () => void; onSaved: (item: Media) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
-  const [step, setStep] = useState(0);
-  const [type, setType] = useState<MediaType>(initialType);
-  const [isAnimeMovie, setIsAnimeMovie] = useState(false);
-  const [title, setTitle] = useState("");
-  const [year, setYear] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [description, setDescription] = useState("");
-  const [poster, setPoster] = useState("");
-  const [genres, setGenres] = useState("");
-  const [episodeCount, setEpisodeCount] = useState("");
-  const [externalSource, setExternalSource] = useState("");
-  const [externalId, setExternalId] = useState("");
+  const [draft] = useState(readDraft);
+  const [step, setStep] = useState(draft?.step ?? 0);
+  const [type, setType] = useState<MediaType>(draft?.type ?? initialType);
+  const [isAnimeMovie, setIsAnimeMovie] = useState(draft?.isAnimeMovie ?? false);
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [year, setYear] = useState(draft?.year ?? "");
+  const [categoryId, setCategoryId] = useState(draft?.categoryId ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [poster, setPoster] = useState(draft?.poster ?? "");
+  const [genres, setGenres] = useState(draft?.genres ?? "");
+  const [episodeCount, setEpisodeCount] = useState(draft?.episodeCount ?? "");
+  const [externalSource, setExternalSource] = useState(draft?.externalSource ?? "");
+  const [externalId, setExternalId] = useState(draft?.externalId ?? "");
   const [importNotice, setImportNotice] = useState("");
   const useImport = (item: ImportChoice) => {
     setTitle(item.title);
@@ -45,10 +66,10 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     setExternalId(item.externalId);
     setImportNotice("Details filled from " + item.externalSource + ". Review or edit below.");
   };
-  const [seasonNumber, setSeasonNumber] = useState("1");
-  const [seasonName, setSeasonName] = useState("");
-  const [links, setLinks] = useState<DraftLink[]>([{ id: 1, quality: "1080p", url: "" }]);
-  const [linkBehavior, setLinkBehavior] = useState<LinkBehavior>("open");
+  const [seasonNumber, setSeasonNumber] = useState(draft?.seasonNumber ?? "1");
+  const [seasonName, setSeasonName] = useState(draft?.seasonName ?? "");
+  const [links, setLinks] = useState<DraftLink[]>(draft?.links ?? [{ id: 1, quality: "1080p", url: "" }]);
+  const [linkBehavior, setLinkBehavior] = useState<LinkBehavior>(draft?.linkBehavior ?? "open");
   const [busy, setBusy] = useState(false);
   const [posterBusy, setPosterBusy] = useState(false);
   const [error, setError] = useState("");
@@ -57,8 +78,17 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
   const [savedId, setSavedId] = useState<number | null>(null);
   const saved = useRef<Media | null>(null);
   const lock = useRef(false);
+  useEffect(() => {
+    if (savedId || uncertain || busy) return;
+    if (!(title || year || description || categoryId || poster || genres || episodeCount || seasonName || seasonNumber !== "1" || links.some((row) => row.url))) {
+      clearDraft();
+      return;
+    }
+    const value: StoredDraft = { step, type, isAnimeMovie, title, year, categoryId, description, poster, genres, episodeCount, externalSource, externalId, seasonNumber, seasonName, links, linkBehavior };
+    try { localStorage.setItem(draftKey, JSON.stringify(value)); } catch { /* Editing still works without local storage. */ }
+  }, [step, type, isAnimeMovie, title, year, categoryId, description, poster, genres, episodeCount, externalSource, externalId, seasonNumber, seasonName, links, linkBehavior, savedId, uncertain, busy]);
   const steps = ["Details & poster", type === "movie" ? "Download links" : "First season"];
-  const cancel = () => { if (!busy && !posterBusy && (!title.trim() || confirm(saved.current ? "Leave setup? The saved title and any saved links/seasons will be retained." : "Discard this unsaved title draft?"))) onCancel(); };
+  const cancel = () => { if (!busy && !posterBusy && (!title.trim() || confirm(saved.current ? "Leave setup? The saved title and any saved links/seasons will be retained." : "Discard this unsaved title draft?"))) { clearDraft(); onCancel(); } };
   const save = async () => {
     if (lock.current || posterBusy || uncertain) return;
     const invalid = type === "movie" ? links.find((link) => validateEpisodeLink(link.url)) : null;
@@ -69,6 +99,7 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
       if (!saved.current) {
         setNotice("Saving title…");
         // A lost creation response is not safe to retry automatically.
+        clearDraft(); // A reload during creation must not offer to create the same title again.
         let response: Response;
         try { response = await fetch("/api/media", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, isAnimeMovie: type === "movie" && isAnimeMovie, title: title.trim(), year: year ? Number(year) : null, categoryId: categoryId ? Number(categoryId) : null, description, posterUrl: poster, genres, episodeCount: episodeCount ? Number(episodeCount) : null, externalSource: externalSource || null, externalId: externalId || null }) }); }
         catch { setUncertain(true); throw new Error("Creation response was lost. Check the media library before creating this title again."); }
@@ -98,7 +129,8 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     finally { lock.current = false; setBusy(false); onBusyChange?.(false); }
   };
   return <form aria-label="New media setup" onSubmit={(event) => { event.preventDefault(); setError(""); if (!title.trim()) { setStep(0); setError("Title is required."); return; } if (step < 1) setStep(step + 1); else void save(); }} className="min-w-0 space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-bold">Add New Media</h2><p className="mt-1 text-sm text-neutral-400">Two short steps. The title is created on Save; uploaded poster files are stored immediately.</p></div><button type="button" disabled={busy || posterBusy} onClick={cancel} className={button}>← Back</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-bold">Add New Media</h2><p className="mt-1 text-sm text-neutral-400">Drafts are kept in this browser. Save publishes the title.</p></div><button type="button" disabled={busy || posterBusy} onClick={cancel} className={button}>← Back</button></div>
+    {draft && !savedId && <p className="text-xs text-purple-200">Restored your unfinished title.</p>}
     <ol aria-label="Setup progress" className="grid grid-cols-2 gap-2">{steps.map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined} className={`rounded-lg border px-2 py-2 text-xs ${step === index ? "border-purple-500 bg-purple-500/10 text-purple-200" : "border-neutral-800 text-neutral-500"}`}>{index + 1}. {label}</li>)}</ol>
     {step === 0 && !savedId && (
       <MediaImportSearch key={type} type={type} initialQuery={title} disabled={busy || posterBusy} onSelect={useImport} />

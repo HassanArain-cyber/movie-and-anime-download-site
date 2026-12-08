@@ -17,8 +17,34 @@ function sourceTitle(link: DownloadLink, index: number, total: number): string {
   return total > 1 ? `${name} · Source ${index + 1}` : name;
 }
 
+function ReportLink({ message }: { message: string }) {
+  const [state, setState] = useState<"ready" | "sending" | "sent">("ready");
+  const [error, setError] = useState("");
+  const report = async () => {
+    setState("sending");
+    setError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "Other", name: "Broken link report", message }),
+      });
+      if (!response.ok) throw new Error(response.status === 429 ? "Too many reports. Try again later." : "Could not send. Please retry.");
+      setState("sent");
+    } catch (reason) {
+      setState("ready");
+      setError(reason instanceof Error ? reason.message : "Could not send. Please retry.");
+    }
+  };
+  return <div className="mt-1">
+    <button type="button" disabled={state !== "ready"} onClick={report} className="min-h-8 text-xs text-neutral-400 underline hover:text-white">
+      {state === "sent" ? "Reported" : state === "sending" ? "Sending…" : "Report broken link"}
+    </button>
+    {error && <p role="alert" className="text-xs text-amber-200">{error}</p>}
+  </div>;
+}
+
 /** All real quality/source choices stay visible and usable. There are no invented links. */
-export default function DownloadOptions({ links, copyWebsite }: { links: DownloadLink[]; copyWebsite?: string | null }) {
+export default function DownloadOptions({ links, copyWebsite, reportContext }: { reportContext: string; links: DownloadLink[]; copyWebsite?: string | null }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const qualityId = useId();
   const [selectedKind, setSelectedKind] = useState<"video" | "audio">("video");
@@ -103,6 +129,7 @@ export default function DownloadOptions({ links, copyWebsite }: { links: Downloa
                             <span>{size || "Size not provided"}</span><span aria-hidden="true" className="text-neutral-600">·</span>
                             <span>{!linkAvailable ? "Unavailable" : willCopy ? "Copies link" : stored ? "Direct file" : "Opens source"}</span>
                           </p>
+                          <ReportLink message={`${reportContext} · ${qualityDisplay(getQuality(link))} · ${sourceTitle(link, index, versions.length)} · Link #${link.id}`} />
                         </div>
                       </div>
                       <div className="w-full shrink-0 sm:w-auto"><DownloadButton link={link} copyWebsite={copyWebsite} compact /></div>

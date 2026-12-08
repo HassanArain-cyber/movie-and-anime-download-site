@@ -1196,6 +1196,9 @@ await page.getByLabel("Section", { exact: true }).selectOption("media");
 // Guided movie creation: real poster/video multipart uploads to the local R2 mock.
 await page.getByRole("button", { name: "+ Add media" }).click();
 await page.getByLabel("Title", { exact: true }).fill(`Wizard Movie ${run}`);
+await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "+ Add media", exact: true }).click();
+assert.equal(await page.getByLabel("Title", { exact: true }).inputValue(), `Wizard Movie ${run}`);
 await page.locator('input[type="file"]').setInputFiles({ name: "wizard-poster.png", mimeType: "image/png", buffer: png });
 await page.waitForFunction(() => document.querySelector('input[placeholder="https://…"]')?.value.startsWith("/api/image?"));
 await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -1262,7 +1265,18 @@ for (const episode of browserEpisodes.filter((item) => item.episode_number > 1))
 }
 await page.goto(`${base}/anime/browser-anime-${run}`, { waitUntil: "networkidle" });
 await page.getByRole("heading", { name: `Browser Anime ${run}` }).waitFor();
-await page.locator(`#episode-${browserEpisodes[0].id} button[aria-expanded]`).last().click();
+const jump = page.getByLabel("Jump to episode").first();
+await jump.fill("999");
+await jump.press("Enter");
+await page.getByText("That episode is not listed in this season.").waitFor();
+await jump.fill("1");
+await jump.press("Enter");
+const firstSourceReport = page.locator(`#episode-${browserEpisodes[0].id}`).getByRole("button", { name: "Report broken link" }).first();
+await firstSourceReport.click();
+await page.getByRole("button", { name: "Reported", exact: true }).waitFor();
+const report = (await pool.query("SELECT message FROM contact_requests WHERE name='Broken link report' ORDER BY id DESC LIMIT 1")).rows[0];
+assert.ok(report.message.includes(`Browser Anime ${run} · Season 1 · Episode 1`));
+assert.match(report.message, /1080p.*Link #\d+/);
 await page.locator('a[title="Cloudflare R2"]').first().waitFor();
 await page.getByRole("button", { name: "Open navigation menu" }).click();
 await page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Anime & Movies" }).waitFor();

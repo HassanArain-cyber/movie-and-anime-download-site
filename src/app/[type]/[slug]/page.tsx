@@ -81,7 +81,7 @@ export default async function DetailPage({ params }: PageProps) {
             <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">{item.type === "movie" ? "Available downloads" : "Additional downloads"}</h2>
             <p className="text-xs text-neutral-400">Choose a quality and source</p>
           </div>
-          <DownloadOptions links={item.downloadLinks!} copyWebsite={item.copyWebsite} />
+          <DownloadOptions reportContext={item.title} links={item.downloadLinks!} copyWebsite={item.copyWebsite} />
         </section>
       )}
       {item.type === "movie" && !item.downloadLinks?.length && <p className="rounded-xl border border-white/10 bg-neutral-900/50 px-4 py-3 text-sm text-neutral-400">No download links available yet.</p>}
@@ -98,9 +98,9 @@ export default async function DetailPage({ params }: PageProps) {
           <div className="space-y-4 border-t border-white/5 p-3 sm:p-5">
           {season.downloadLinks.length > 0 && <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Complete season downloads</h3>
-            <DownloadOptions links={season.downloadLinks} copyWebsite={item.copyWebsite} />
+            <DownloadOptions reportContext={`${item.title} · Season ${season.seasonNumber}`} links={season.downloadLinks} copyWebsite={item.copyWebsite} />
           </div>}
-          <EpisodeList mediaId={item.id} episodes={season.episodes} copyWebsite={item.copyWebsite} mediaTitle={item.title} mediaSlug={item.slug} mediaType={item.type === "anime" ? "anime" : "series"} posterUrl={item.posterUrl} totalEpisodes={item.seasons?.reduce((count, row) => count + row.episodes.length, 0) ?? 0} />
+          <EpisodeList seasonNumber={season.seasonNumber} mediaId={item.id} episodes={season.episodes} copyWebsite={item.copyWebsite} mediaTitle={item.title} mediaSlug={item.slug} mediaType={item.type === "anime" ? "anime" : "series"} posterUrl={item.posterUrl} totalEpisodes={item.seasons?.reduce((count, row) => count + row.episodes.length, 0) ?? 0} />
           </div>
         </details>)}
       </div>}

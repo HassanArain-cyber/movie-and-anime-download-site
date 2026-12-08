@@ -37,8 +37,9 @@ function choiceLabel(choice: BulkQualityChoice): string {
   return qualityDisplay(choice);
 }
 
-export default function EpisodeList({ episodes, mediaId, copyWebsite, mediaTitle, mediaSlug, mediaType, posterUrl, totalEpisodes }: { episodes: EpisodeWithLinks[]; mediaId: number; copyWebsite?: string | null; mediaTitle?: string; mediaSlug?: string; mediaType?: "anime" | "series"; posterUrl?: string | null; totalEpisodes?: number }) {
+export default function EpisodeList({ seasonNumber, episodes, mediaId, copyWebsite, mediaTitle, mediaSlug, mediaType, posterUrl, totalEpisodes }: { seasonNumber: number; episodes: EpisodeWithLinks[]; mediaId: number; copyWebsite?: string | null; mediaTitle?: string; mediaSlug?: string; mediaType?: "anime" | "series"; posterUrl?: string | null; totalEpisodes?: number }) {
   const [openId, setOpenId] = useState<number | null>(null);
+  const [jumpError, setJumpError] = useState("");
   const watched = useWatchedEpisodeIds(mediaId);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [bulkQuality, setBulkQuality] = useState<BulkQualityChoice>("best");
@@ -155,6 +156,24 @@ export default function EpisodeList({ episodes, mediaId, copyWebsite, mediaTitle
 
   return (
     <div className="space-y-3">
+      {episodes.length > 1 && <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        const number = Number(new FormData(event.currentTarget).get("episode"));
+        const episode = episodes.find((entry) => entry.episodeNumber === number);
+        if (!episode) { setJumpError("That episode is not listed in this season."); return; }
+        setJumpError("");
+        setOpenId(episode.id);
+        if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${episode.id}`, episodeNumber: number, posterUrl, totalEpisodes });
+        requestAnimationFrame(() => {
+          const row = document.getElementById(`episode-${episode.id}`);
+          row?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus({ preventScroll: true });
+          row?.scrollIntoView({ block: "start" });
+        });
+      }}>
+        <label className="text-sm text-neutral-300">Jump to episode <input name="episode" type="number" min="1" required onChange={() => setJumpError("")} className="ml-1 w-20 rounded border border-neutral-700 bg-neutral-950 px-2 py-2" /></label>
+        <button className="rounded border border-violet-500/40 px-3 py-2 text-sm text-purple-200">Go</button>
+        {jumpError && <span role="alert" className="text-xs text-amber-200">{jumpError}</span>}
+      </form>}
       <div className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900/60 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -266,7 +285,7 @@ export default function EpisodeList({ episodes, mediaId, copyWebsite, mediaTitle
                   </button>
                 </div>
                 {!ep.downloadLinks?.length && <p className="text-sm text-neutral-500">No download links for this episode.</p>}
-                {!!ep.downloadLinks?.length && <DownloadOptions links={ep.downloadLinks} copyWebsite={copyWebsite} />}
+                {!!ep.downloadLinks?.length && <DownloadOptions reportContext={`${mediaTitle || "Title #" + mediaId} · Season ${seasonNumber} · Episode ${ep.episodeNumber}`} links={ep.downloadLinks} copyWebsite={copyWebsite} />}
                 
                 <CommentSection mediaId={mediaId} episodeId={ep.id} enabled={ep.commentsEnabled !== false} />
               </div>}
