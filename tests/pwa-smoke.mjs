@@ -29,8 +29,8 @@ try {
   assert.equal(manifest.short_name, "Vault");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
-  assert.equal(manifest.theme_color, "#09090b");
-  assert.equal(manifest.background_color, "#09090b");
+  assert.equal(manifest.theme_color, "#200c38");
+  assert.equal(manifest.background_color, "#200c38");
   assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192" && icon.purpose === "any"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.purpose === "any"));
   assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512" && icon.purpose === "maskable"));
