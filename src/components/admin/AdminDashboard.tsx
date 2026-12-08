@@ -14,7 +14,13 @@ import CommentModerationManager from "./CommentModerationManager";
 import ReleaseCalendarManager from "./ReleaseCalendarManager";
 import LinkHealthManager from "./LinkHealthManager";
 
-type Tab = "recycle" | "links" | "bulk" | "media" | "health" | "categories" | "calendar" | "appearance" | "requests" | "moderation";
+const sectionGroups = [
+  { label: "Library", sections: [["media", "Media library"], ["links", "Episodes"], ["bulk", "File batches"], ["calendar", "Release calendar"], ["categories", "Categories"]] },
+  { label: "Community", sections: [["requests", "Requests"], ["moderation", "Comment moderation"]] },
+  { label: "Site tools", sections: [["health", "Link checker"], ["appearance", "Appearance"], ["recycle", "Recycle bin"]] },
+] as const;
+
+type Tab = (typeof sectionGroups)[number]["sections"][number][0];
 
 export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [linksOpened, setLinksOpened] = useState(false);
@@ -70,7 +76,6 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
-          <p className="text-sm text-neutral-500">Manage your media library</p>
         </div>
         <button
           disabled={bulkBusy}
@@ -81,22 +86,26 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         </button>
       </div>
 
-      <div ref={navigation} role="navigation" aria-label="Admin sections" className={`${styles.navigation} flex gap-1 overflow-x-auto border-b border-neutral-800`}>
-        {(["media", "links", "bulk", "health", "categories", "calendar", "appearance", "requests", "moderation", "recycle"] as Tab[]).map((t) => (
-          <button
-            key={t}
-            disabled={bulkBusy}
-            aria-current={tab === t ? "page" : undefined}
-            onClick={() => { if (t === "bulk") setBulkOpened(true); if (t === "links") setLinksOpened(true); setTab(t); }}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 ${tab === "appearance" ? "px-4 py-2 text-sm" : "min-h-9 px-2 py-1.5 text-xs"} font-medium capitalize ${
-              tab === t
-                ? t === "appearance" ? "border-red-500 text-white" : "border-purple-500 text-white"
-                : "border-transparent text-neutral-500 hover:text-neutral-300"
-            }`}
-          >
-            {t === "recycle" ? "Recycle Bin" : t === "links" ? "Episodes" : t === "bulk" ? "File batches" : t === "moderation" ? "Comment moderation" : t === "calendar" ? "Release Calendar" : t === "health" ? "Link checker" : t}
-          </button>
-        ))}
+      <div ref={navigation} role="navigation" aria-label="Admin sections" className={`${styles.navigation} flex items-center gap-3 rounded-lg border border-neutral-800 px-3 py-2`}>
+        <label htmlFor="admin-section" className="text-sm font-medium text-neutral-300">Section</label>
+        <select
+          id="admin-section"
+          value={tab}
+          disabled={bulkBusy}
+          onChange={(event) => {
+            const next = event.target.value as Tab;
+            if (next === "bulk") setBulkOpened(true);
+            if (next === "links") setLinksOpened(true);
+            setTab(next);
+          }}
+          className="min-h-10 min-w-0 flex-1 rounded-md border border-purple-400/40 bg-neutral-900 px-3 text-sm text-white sm:max-w-xs"
+        >
+          {sectionGroups.map(({ label, sections }) => (
+            <optgroup key={label} label={label}>
+              {sections.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </optgroup>
+          ))}
+        </select>
       </div>
 
       <div ref={panel} className="min-w-0">
