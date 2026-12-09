@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 
 export interface SelectOption { value: string; label: string; group?: string }
 
@@ -16,7 +16,7 @@ export default function CompactSelect({ label, value, options, onChange, active 
   const [focused, setFocused] = useState(0);
   const typeahead = useRef({ text: "", at: 0 });
   const close = () => { setPosition(null); trigger.current?.focus(); };
-  const open = () => {
+  const measure = useCallback(() => {
     const rect = trigger.current!.getBoundingClientRect();
     const viewport = window.visualViewport;
     const bottom = (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0);
@@ -24,16 +24,25 @@ export default function CompactSelect({ label, value, options, onChange, active 
     const above = spaceBelow < 160 && rect.top > spaceBelow;
     const height = Math.max(36, Math.min(240, options.length * 36 + 8, above ? rect.top - 12 : spaceBelow));
     const width = Math.min(Math.max(rect.width, 176), innerWidth - 16);
+    return { top: above ? rect.top - height - 4 : rect.bottom + 4, left: Math.max(8, Math.min(rect.left, innerWidth - width - 8)), width, height };
+  }, [options.length]);
+  const open = () => {
     setFocused(Math.max(0, options.findIndex((option) => option.value === value)));
-    setPosition({ top: above ? rect.top - height - 4 : rect.bottom + 4, left: Math.max(8, Math.min(rect.left, innerWidth - width - 8)), width, height });
+    setPosition(measure());
   };
+  const isOpen = position !== null;
+  const grouped = Boolean(options[0]?.group);
   useEffect(() => {
-    if (!position) return;
-    menu.current?.focus();
+    if (!isOpen) return;
+    menu.current?.focus({ preventScroll: true });
     const outside = (event: PointerEvent) => {
       if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setPosition(null);
     };
-    const dismiss = (event: Event) => { if (event.type === "scroll" && event.target instanceof Node && menu.current?.contains(event.target)) return; setPosition(null); };
+    const dismiss = (event: Event) => {
+      if (event.type === "scroll" && event.target instanceof Node && menu.current?.contains(event.target)) return;
+      if (grouped && trigger.current) setPosition(measure());
+      else setPosition(null);
+    };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", dismiss);
     window.addEventListener("scroll", dismiss, true);
@@ -44,10 +53,15 @@ export default function CompactSelect({ label, value, options, onChange, active 
       window.removeEventListener("scroll", dismiss, true);
       window.visualViewport?.removeEventListener("resize", dismiss);
     };
-  }, [position]);
+  }, [isOpen, grouped, measure]);
   useEffect(() => {
-    menu.current?.querySelector(`[data-index="${focused}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [focused, position]);
+    const list = menu.current;
+    const item = list?.querySelector<HTMLElement>(`[data-index="${focused}"]`);
+    if (!list || !item) return;
+    const delta = item.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (delta < 0) list.scrollTop += delta;
+    else if (delta + item.offsetHeight > list.clientHeight) list.scrollTop += delta + item.offsetHeight - list.clientHeight;
+  }, [focused, isOpen]);
   const choose = (next: string) => { close(); if (!disabled) onChange(next); };
   return <>
     <button disabled={disabled} ref={trigger} type="button" role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={Boolean(position)} aria-controls={position ? id : undefined}
