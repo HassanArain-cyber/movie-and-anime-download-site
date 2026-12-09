@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import EpisodeSourceSwitch, { type EpisodeSource } from "./EpisodeSourceSwitch";
 import MediaForm from "./MediaForm";
 import DownloadLinksEditor from "./DownloadLinksEditor";
 import SeasonEditor from "./SeasonEditor";
@@ -10,6 +11,8 @@ import type { Media, Category, MediaWithRelations } from "@/lib/types";
 interface Props { media: Media; categories: Category[]; onCancel: () => void; onUpdated: () => void | Promise<void>; onBusyChange?: (busy: boolean) => void; }
 
 export default function MediaEditor({ media, categories, onCancel, onUpdated, onBusyChange }: Props) {
+  const [source, setSource] = useState<EpisodeSource>("link");
+  const [fileOpened, setFileOpened] = useState(false);
   const [fullData, setFullData] = useState<MediaWithRelations | null>(null);
   const [showEditForm, setShowEditForm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,9 +88,14 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
         <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
       ) : (
         <div className="min-w-0 space-y-4">
-          <details className="min-w-0 rounded-xl border border-neutral-800 p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-purple-300">Upload files or edit one episode</summary><p className="mb-3 text-xs text-neutral-400">Choose a season and episode to upload a file or edit its downloads.</p><div data-testid="individual-episode-editor"><SeasonEditor mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div></details>
-          <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
-
+          <EpisodeSourceSwitch value={source} disabled={episodesBusy} onChange={value => {setSource(value); if (value === "file") setFileOpened(true);}} />
+          <div hidden={source !== "link"} className="space-y-3">
+            <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
+            <details className="rounded-xl border border-neutral-800 p-3"><summary className="cursor-pointer py-2 text-sm text-purple-300">Edit individual links</summary>
+              <div data-testid={source === "link" ? "individual-episode-editor" : undefined}><SeasonEditor source="link" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>
+            </details>
+          </div>
+          {fileOpened && <div hidden={source !== "file"} data-testid={source === "file" ? "individual-episode-editor" : undefined}><SeasonEditor source="file" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>}
         </div>
       )}
       {fullData.type !== "movie" && (fullData.downloadLinks?.length || 0) > 0 && (

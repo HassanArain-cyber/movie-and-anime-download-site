@@ -1,5 +1,6 @@
 "use client";
 
+import EpisodeSourceSwitch, {type EpisodeSource} from "./EpisodeSourceSwitch";
 import { useEffect, useRef, useState } from "react";
 import type { LinkBehavior, Media, MediaWithRelations, SeasonWithEpisodes, VideoQuality } from "@/lib/types";
 import { BulkApiError, guessEpisodeNumber, processBulkEpisode, validateBulkEpisodes, type BulkEpisodeRow } from "@/lib/bulk-episodes";
@@ -21,6 +22,7 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
   const [mediaId, setMediaId] = useState("");
   const [details, setDetails] = useState<MediaWithRelations | null>(null);
   const [seasonId, setSeasonId] = useState("");
+  const [source, setSource] = useState<EpisodeSource>("link");
   const [rows, setRows] = useState<BulkEpisodeRow[]>([]);
   const [linkBehavior, setLinkBehavior] = useState<LinkBehavior>("open");
   const [busy, setBusy] = useState(false);
@@ -130,6 +132,7 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
     const added = Array.from(selected).map((file) => ({ ...newRow(guessEpisodeNumber(file.name)), title: file.name.replace(/\.[^.]+$/, "").slice(0, 255), file }));
     setRows((current) => [...current, ...added]);
   };
+  const hasSourceDraft = rows.some(row => row.status !== "done" && !!(row.url || row.file || row.episodeId || row.uploadId));
   const completed = rows.filter((row) => row.status === "done").length;
   return <section className="min-w-0 space-y-4 rounded-xl border border-neutral-800 bg-neutral-950/95 p-3 sm:p-4" aria-label="Bulk Add Episodes">
     <div><h2 className="text-xl font-bold text-white">Bulk Add Episodes</h2><p className="mt-1 text-sm text-neutral-400">Choose the season, attach files or paste links, then save your episodes.</p></div>
@@ -137,11 +140,13 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
       <label className="min-w-0 text-xs text-neutral-400">Anime / series<select aria-label="Bulk anime or series" value={mediaId} disabled={targetLocked || loading} onChange={(event) => void chooseMedia(event.target.value)} className={`${control} mt-1`}><option value="">Select a title</option>{items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
       <label className="min-w-0 text-xs text-neutral-400">Season<select aria-label="Bulk season" value={seasonId} disabled={targetLocked || loading || !details} onChange={(event) => setSeasonId(event.target.value)} className={`${control} mt-1`}><option value="">Select a season</option>{details?.seasons?.map((entry: SeasonWithEpisodes) => <option key={entry.id} value={entry.id}>Season {entry.seasonNumber}</option>)}</select></label>
     </div>
-    <label className="block min-w-0 text-xs text-neutral-400 sm:max-w-xs">Link behavior for pasted links<select aria-label="Bulk link behavior" value={linkBehavior} disabled={busy} onChange={(event) => setLinkBehavior(event.target.value as LinkBehavior)} className={`${control} mt-1`}>{LINK_BEHAVIORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    <EpisodeSourceSwitch value={source} onChange={setSource} disabled={busy || hasSourceDraft} />
+    {hasSourceDraft && <p className="text-xs text-neutral-400">Save or clear this batch to switch source.</p>}
+    {source === "link" && <label className="block min-w-0 text-xs text-neutral-400 sm:max-w-xs">Link behavior for pasted links<select aria-label="Bulk link behavior" value={linkBehavior} disabled={busy} onChange={(event) => setLinkBehavior(event.target.value as LinkBehavior)} className={`${control} mt-1`}>{LINK_BEHAVIORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
     {loading && <p role="status" className="text-sm text-neutral-400">Loading titles / seasons…</p>}
     {details && !details.seasons?.length && <p className="text-sm text-amber-300">Create a season in Media first, then return here.</p>}
     <p className="text-xs text-purple-200">Auto-fill starts a draft. Each episode needs a file or download link before saving.</p>
-    <p className="text-xs text-neutral-400">For file uploads, check the episode numbers matched from filenames before saving.</p>
+    {source === "file" && <p className="text-xs text-neutral-400">For file uploads, check the episode numbers matched from filenames before saving.</p>}
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={!season || busy || suggesting || rows.length >= 60}
         onClick={() => void suggestEpisodes()}
@@ -149,8 +154,8 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
         {suggesting ? "Preparing…" : "Auto-fill episode drafts"}
       </button>
       <button type="button" disabled={!season || busy} onClick={addRow} className="min-h-11 rounded-lg border border-neutral-700 px-3 text-sm disabled:opacity-40">Add Another Episode</button>
-      <button type="button" disabled={!season || busy || !storageReady} onClick={() => files.current?.click()} className="min-h-11 rounded-lg border border-neutral-700 px-3 text-sm disabled:opacity-40">Select multiple video files</button>
-      <input ref={files} aria-label="Bulk video files" type="file" multiple hidden accept=".mp4,.webm,.mkv,.mov,.avi,.m4v" onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
+    {source === "file" && <button type="button" disabled={!season || busy || !storageReady} onClick={() => files.current?.click()} className="min-h-11 rounded-lg border border-neutral-700 px-3 text-sm disabled:opacity-40">Select multiple video files</button>}
+    {source === "file" && <input ref={files} aria-label="Bulk video files" type="file" multiple hidden accept=".mp4,.webm,.mkv,.mov,.avi,.m4v" onChange={(event) => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />}
       {rows.length > 0 && <button type="button" disabled={busy} onClick={() => { if (confirm("Clear this batch and its retry checkpoints? Saved episodes and files will NOT be deleted.")) { setRows([]); setError(""); setNotice(""); } }} className="min-h-11 px-3 text-sm text-neutral-400">Start a new batch</button>}
     </div>
     {!storageReady && <p className="text-xs text-neutral-400">File uploads are unavailable until R2 is configured. You can still add download links.</p>}
@@ -160,8 +165,8 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
         <label className="text-xs text-neutral-400">Episode #<input aria-label="Episode number" type="number" min="1" max="100000" value={row.number} disabled={!!row.episodeId || row.uncertainCreation} onChange={(event) => update(row.id, { number: event.target.value })} className={`${control} mt-1`} /></label>
         <label className="min-w-0 text-xs text-neutral-400">Title<input aria-label="Episode title" value={row.title} maxLength={255} disabled={!!row.episodeId} onChange={(event) => update(row.id, { title: event.target.value })} className={`${control} mt-1`} /></label>
       </div>
-      <label className="block text-xs text-neutral-400">Video / download link<input aria-label="Episode download link" value={row.url} disabled={!!row.file} placeholder="https://… or Telegram / magnet link" onChange={(event) => update(row.id, { url: event.target.value })} className={`${control} mt-1`} /></label>
-      <label className="block min-w-0 text-xs text-neutral-400">Or video file<input aria-label="Episode video file" type="file" accept=".mp4,.webm,.mkv,.mov,.avi,.m4v" disabled={!storageReady || !!row.uploadId || !!row.completed} onChange={(event) => update(row.id, { file: event.target.files?.[0], url: "" })} className="mt-1 block w-full min-w-0 text-xs file:mr-2 file:rounded file:border-0 file:bg-neutral-800 file:p-2 file:text-white" /></label>
+    {source === "link" && <label className="block text-xs text-neutral-400">Video / download link<input aria-label="Episode download link" value={row.url} disabled={!!row.file} placeholder="https://… or Telegram / magnet link" onChange={(event) => update(row.id, { url: event.target.value })} className={`${control} mt-1`} /></label>}
+    {source === "file" && <label className="block min-w-0 text-xs text-neutral-400">Video file<input aria-label="Episode video file" type="file" accept=".mp4,.webm,.mkv,.mov,.avi,.m4v" disabled={!storageReady || !!row.uploadId || !!row.completed} onChange={(event) => update(row.id, { file: event.target.files?.[0], url: "" })} className="mt-1 block w-full min-w-0 text-xs file:mr-2 file:rounded file:border-0 file:bg-neutral-800 file:p-2 file:text-white" /></label>}
       {row.file && <div className="flex min-w-0 items-center gap-2 text-xs"><span className="min-w-0 flex-1 break-all">{row.file.name}</span>{!row.uploadId && <button type="button" onClick={() => update(row.id, { file: undefined })} className="min-h-9 shrink-0 px-2 text-purple-300">Clear file</button>}</div>}
       <div className="grid grid-cols-2 gap-2"><label className="text-xs text-neutral-400">Quality<select aria-label="Episode quality" value={row.quality} disabled={!!row.uploadId} onChange={(event) => update(row.id, { quality: event.target.value as VideoQuality })} className={`${control} mt-1`}>{QUALITIES.map((quality) => <option key={quality}>{quality}</option>)}</select></label><label className="text-xs text-neutral-400">Duration (optional)<input aria-label="Episode duration" value={row.duration} maxLength={20} disabled={!!row.episodeId} placeholder="24m" onChange={(event) => update(row.id, { duration: event.target.value })} className={`${control} mt-1`} /></label></div>
       <div className="flex flex-wrap items-center justify-between gap-2"><span role="status" className={`text-xs ${row.status === "done" ? "text-emerald-300" : row.status === "error" ? "text-red-300" : "text-neutral-300"}`}>{row.status === "done" ? "Saved" : row.status === "uploading" ? `Uploading ${row.progress}%` : row.status}{row.episodeId && row.status !== "done" ? " · episode saved; link pending" : ""}</span>{!row.episodeId && !row.uncertainCreation && <button type="button" aria-label={`Remove entry ${index + 1}`} onClick={() => setRows((current) => current.filter((entry) => entry.id !== row.id))} className="min-h-9 px-2 text-xs text-neutral-400">Remove row</button>}</div>

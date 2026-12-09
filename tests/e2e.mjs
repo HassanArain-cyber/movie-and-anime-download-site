@@ -1231,7 +1231,7 @@ await page.getByLabel("Title", { exact: true }).fill(`Browser Anime ${run}`);
 await page.getByRole("button", { name: "Next", exact: true }).click();
 await page.getByLabel("First season #", { exact: true }).fill("1");
 await page.getByRole("button", { name: "Create & Continue" }).click();
-await page.getByText("Upload files or edit one episode", { exact: true }).click();
+await page.getByRole("button", {name:"Direct file", exact:true}).click();
 const individualEditor = page.getByTestId("individual-episode-editor");
 await individualEditor.getByRole("button", { name: /Season 1/ }).click();
 await page.getByText("Create a complete season").waitFor();
@@ -1248,12 +1248,17 @@ await page.getByText("S01E01-720p.mp4").waitFor();
 await page.getByText("S01E01-720p.mp4").locator("..").locator("select").selectOption("720p");
 await page.getByRole("button", { name: "Upload / retry batch" }).click();
 await page.getByText("2 files uploaded and attached. Failed rows can be retried without re-uploading completed files.").waitFor({ timeout: 60000 });
+await page.getByRole("group", {name:"Episode source"}).getByRole("button",{name:"Link",exact:true}).click();
+await page.getByText("Edit individual links",{exact:true}).click();
+await individualEditor.getByRole("button",{name:/Season 1/}).click();
 await individualEditor.getByText("Episode 1", { exact: true }).click();
 const episodeForm = page.getByRole("form", { name: "Download link form episode" });
 await episodeForm.getByPlaceholder("https://t.me/…, https://…, tg://…, or magnet:…").fill("https://t.me/browser/1080");
 await episodeForm.getByRole("button", { name: "Add link", exact: true }).click();
 await page.getByText("Telegram", { exact: true }).waitFor();
 // Upload a real file through the admin UI to the local S3-compatible mock.
+await page.getByRole("button",{name:"Direct file",exact:true}).click();
+await individualEditor.getByText("Episode 1", { exact: true }).click();
 await episodeForm.locator('input[type="file"]').setInputFiles({ name: "browser-episode-1080p.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2048, 9) });
 await page.getByText(/Uploaded and verified in R2/).waitFor();
 await episodeForm.getByRole("button", { name: "Add link", exact: true }).click();
@@ -1477,6 +1482,7 @@ let bulkDetails = ok(await api(`/api/media/${bulkTitle.id}`));
 assert.equal(bulkDetails.seasons[0].episodes.length, 2);
 assert.ok(bulkDetails.seasons[0].episodes.every((episode) => episode.downloadLinks.length === 1), 'retry must not duplicate successful episodes or links');
 await page.unroute('**/api/download-links');
+await page.getByRole('button',{name:'Direct file',exact:true}).click();
 await page.getByLabel('Bulk video files').setInputFiles([
   { name: 'S01E03.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 3) },
   { name: 'S01E04.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2048, 4) },

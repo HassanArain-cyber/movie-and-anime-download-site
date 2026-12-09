@@ -6,6 +6,7 @@ import { formatBytes, getLinkProvider, getProviderLabel, getQuality, LINK_BEHAVI
 import { uploadToR2, UploadError } from "@/lib/upload-client";
 
 interface Props {
+  source?: "link" | "file";
   mediaId: number;
   seasonId?: number;
   episodeId?: number;
@@ -16,7 +17,7 @@ interface Props {
 
 const inputClass = "min-h-11 min-w-0 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-neutral-700";
 
-export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, links, onChange, kind = "video" }: Props) {
+export default function DownloadLinksEditor({ source, mediaId, seasonId, episodeId, links, onChange, kind = "video" }: Props) {
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
   const [fileSize, setFileSize] = useState("");
@@ -112,6 +113,7 @@ export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, link
   const scope = episodeId ? "episode" : seasonId ? "complete season" : "movie";
   const accept = kind === "archive" ? ".zip,.rar,.7z" : ".mp4,.webm,.mkv,.mov,.avi,.m4v";
 
+  const visibleLinks = links.filter(link => !source || (["r2", "local"].includes(getLinkProvider(link)) ? source === "file" : source === "link"));
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -122,8 +124,8 @@ export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, link
       <p className="text-xs text-neutral-500">Each saved link is a separate download version. Add one per quality; its label, file size, and URL or private R2 object are kept independently.</p>
 
       <div className="space-y-2">
-        {links.length === 0 && <p className="rounded-md bg-neutral-900 p-3 text-sm text-neutral-500 ring-1 ring-neutral-800">No links added yet.</p>}
-        {links.map((link) => {
+        {visibleLinks.length === 0 && <p className="rounded-md bg-neutral-900 p-3 text-sm text-neutral-500 ring-1 ring-neutral-800">No links added yet.</p>}
+        {visibleLinks.map((link) => {
           const provider = getLinkProvider(link);
           const linkQuality = getQuality(link);
           const ownSite = safeWebsiteUrl(link.afterCopyUrl);
@@ -149,11 +151,11 @@ export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, link
               {QUALITIES.map((value) => <option key={value} value={value}>{qualityDisplay(value)}</option>)}
             </select>
           </label>
-          <label className="space-y-1 text-xs text-neutral-400">Link Behavior
+          {source !== "file" && <label className="space-y-1 text-xs text-neutral-400">Link Behavior
             <select value={linkBehavior} onChange={(event) => setLinkBehavior(event.target.value as LinkBehavior)} className={`${inputClass} mt-1 w-full`}>
               {LINK_BEHAVIORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
-          </label>
+          </label>}
           <details open={editingId !== null} className="min-w-0"><summary className="min-h-11 cursor-pointer py-3 text-sm text-purple-300">Optional label &amp; file size</summary><div className="grid gap-2 sm:grid-cols-2">
           <label className="space-y-1 text-xs text-neutral-400">Label
             <input type="text" value={label} onChange={(event) => setLabel(event.target.value)} placeholder="e.g. 1080p WEB-DL" maxLength={50} className={`${inputClass} mt-1 w-full`} />
@@ -163,13 +165,13 @@ export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, link
           </label>
           </div></details>
         </div>
-        {linkBehavior === "copy" && (stored
+        {source !== "file" && linkBehavior === "copy" && (stored
           ? <p className="text-xs text-neutral-500">Stored files always download directly, so Copy Link does not apply to them.</p>
           : <label className="block space-y-1 text-xs text-neutral-400">Website to Open After Copying
             <input type="url" inputMode="url" value={afterCopyUrl} onChange={(event) => setAfterCopyUrl(event.target.value)} placeholder="Optional — blank uses the saved default website" maxLength={2048} className={`${inputClass} mt-1 w-full`} />
           </label>)}
 
-        <div className="rounded-md border border-dashed border-neutral-700 bg-neutral-950 p-3">
+        {source !== "link" && <div className="rounded-md border border-dashed border-neutral-700 bg-neutral-950 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || !storage?.configured} className="rounded-md bg-neutral-800 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50">
               {uploading ? `Uploading to R2… ${progress}%` : completed ? "Replace uploaded file" : kind === "archive" ? "↑ Upload season archive to R2" : "↑ Upload video to R2"}
@@ -182,9 +184,9 @@ export default function DownloadLinksEditor({ mediaId, seasonId, episodeId, link
           {uploading && <div className="mt-2 h-1.5 overflow-hidden rounded bg-neutral-800"><div className="h-full bg-purple-500 transition-all" style={{ width: `${progress}%` }} /></div>}
           {completed && <p className="mt-2 text-xs text-green-400">Uploaded and verified in R2: {completed.fileName} ({formatBytes(completed.sizeBytes)}). Save the link to attach it.</p>}
           {storage && !storage.configured && <p className="mt-2 text-xs text-yellow-400">R2 uploads are disabled until the server sets: {storage.missing.join(", ")}. You can still add Telegram/external links.</p>}
-        </div>
+        </div>}
 
-        {!editingStored && !completed && (
+        {source !== "file" && !editingStored && !completed && (
           <label className="block space-y-1 text-xs text-neutral-400">External URL
             <input type="text" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://t.me/…, https://…, tg://…, or magnet:…" className={`${inputClass} mt-1 w-full`} />
           </label>

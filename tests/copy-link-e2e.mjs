@@ -179,7 +179,7 @@ try {
   assert.equal(linkOf(ep3, "720p").linkBehavior, "open");
   for (const episode of [ep1, ep2, ep3]) assert.deepEqual([linkOf(episode, "1080p").linkBehavior, linkOf(episode, "1080p").afterCopyUrl], ["copy", null], "the chosen behavior is saved with new links, inheriting the default");
 
-  await page.getByText("Upload files or edit one episode", { exact: true }).click();
+  await page.getByText("Edit individual links", { exact: true }).click();
   await page.getByTestId("individual-episode-editor").getByRole("button", { name: /Season 1/ }).click();
   const archiveForm = page.getByRole("form", { name: "Download link form complete season", exact: true });
   await archiveForm.getByText("Optional label & file size").click();

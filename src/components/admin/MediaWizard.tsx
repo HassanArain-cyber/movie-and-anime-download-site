@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import GenreChoices from "./GenreChoices";
+import { importedCategory, resolveCategory } from "@/lib/admin-taxonomy";
 import type { Category, LinkBehavior, Media, MediaType, MediaWithRelations, VideoQuality } from "@/lib/types";
 import { LINK_BEHAVIORS, QUALITIES, qualityDisplay } from "@/lib/media-links";
 import { validateEpisodeLink } from "@/lib/episode-quality-batch";
@@ -61,6 +63,7 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     setPoster(item.posterUrl || "");
     setYear(item.year === null ? "" : String(item.year));
     setGenres(item.genres);
+    if (type === "anime") setCategoryId(importedCategory(item.genres, categories));
     setEpisodeCount(item.episodeCount === null ? "" : String(item.episodeCount));
     setExternalSource(item.externalSource);
     setExternalId(item.externalId);
@@ -98,10 +101,11 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     try {
       if (!saved.current) {
         setNotice("Saving title…");
+        const resolvedCategory = await resolveCategory(categoryId);
         // A lost creation response is not safe to retry automatically.
         clearDraft(); // A reload during creation must not offer to create the same title again.
         let response: Response;
-        try { response = await fetch("/api/media", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, isAnimeMovie: type === "movie" && isAnimeMovie, title: title.trim(), year: year ? Number(year) : null, categoryId: categoryId ? Number(categoryId) : null, description, posterUrl: poster, genres, episodeCount: episodeCount ? Number(episodeCount) : null, externalSource: externalSource || null, externalId: externalId || null }) }); }
+        try { response = await fetch("/api/media", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, isAnimeMovie: type === "movie" && isAnimeMovie, title: title.trim(), year: year ? Number(year) : null, categoryId: resolvedCategory, description, posterUrl: poster, genres, episodeCount: episodeCount ? Number(episodeCount) : null, externalSource: externalSource || null, externalId: externalId || null }) }); }
         catch { setUncertain(true); throw new Error("Creation response was lost. Check the media library before creating this title again."); }
         if (response.status >= 500) setUncertain(true);
         if (!response.ok) { const data = await response.json(); throw new Error(data.error || "Could not save title. Check the library before retrying."); }
@@ -138,11 +142,12 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     {step === 0 && importNotice && <p role="status" className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">{importNotice}</p>}
     <p className="text-xs text-neutral-400">{step === 0 ? "STEP 1 · Find your title above, or type the details below. Everything is editable." : type === "movie" ? "STEP 2 · Paste download links now, or add them after saving." : "STEP 2 · Choose the first season. Episodes and download links are added after saving."}</p>
     <fieldset disabled={busy || !!savedId} hidden={step !== 0} className="min-w-0 space-y-3 rounded-xl border border-neutral-800 bg-neutral-900/50 p-3 sm:p-4">
-      <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs text-neutral-400">Type<select aria-label="Type" value={type} onChange={(event) => { setType(event.target.value as MediaType); setExternalSource(""); setExternalId(""); setImportNotice(""); setEpisodeCount(""); }} className={control}><option value="movie">Movie</option><option value="anime">Anime</option><option value="series">TV Series</option></select></label><label className="text-xs text-neutral-400">Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} required={step === 0} placeholder="e.g. Your next release" className={control} /></label><label className="text-xs text-neutral-400">Year<input type="number" value={year} onChange={(event) => setYear(event.target.value)} placeholder="e.g. 2026" className={control} /></label><label className="text-xs text-neutral-400">Category<select aria-label="Category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className={control}><option value="">None</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs text-neutral-400">Type<select aria-label="Type" value={type} onChange={(event) => { setType(event.target.value as MediaType); setExternalSource(""); setExternalId(""); setImportNotice(""); setEpisodeCount(""); }} className={control}><option value="movie">Movie</option><option value="anime">Anime</option><option value="series">TV Series</option></select></label><label className="text-xs text-neutral-400">Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} required={step === 0} placeholder="e.g. Your next release" className={control} /></label><label className="text-xs text-neutral-400">Year<input type="number" value={year} onChange={(event) => setYear(event.target.value)} placeholder="e.g. 2026" className={control} /></label><label className="text-xs text-neutral-400">Category<select aria-label="Category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className={control}><option value="">None</option>{categoryId.startsWith("new:") && <option value={categoryId}>{categoryId.slice(4)}</option>}{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="min-w-0 text-xs text-neutral-400">Genres (comma separated)
           <input value={genres} onChange={(event) => setGenres(event.target.value)} maxLength={500} placeholder="Action, Adventure, Fantasy" className={control} />
         </label>
+          <GenreChoices value={genres} onChange={setGenres} />
         {type !== "movie" && <label className="min-w-0 text-xs text-neutral-400">Total episodes (if known)
           <input type="number" min={1} max={10000} value={episodeCount} onChange={(event) => setEpisodeCount(event.target.value)} placeholder="Unknown / ongoing" className={control} />
         </label>}
