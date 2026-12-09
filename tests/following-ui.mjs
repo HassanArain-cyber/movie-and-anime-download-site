@@ -112,6 +112,11 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(following.length, 4);
   await page.getByLabel("Notifications, 1 unread", { exact: true }).click();
+  const gear = page.getByRole("button", { name: "Notification settings" });
+  assert.equal(await gear.getAttribute("aria-expanded"), "false");
+  await gear.click();
+  await page.getByText("Browser episode alerts", {exact:true}).waitFor();
+  await gear.click();
   await page.getByRole("button", { name: "Mark all read", exact: true }).click();
   await page.getByLabel("Notifications", { exact: true }).waitFor();
   assert.ok(notification.readAt);
