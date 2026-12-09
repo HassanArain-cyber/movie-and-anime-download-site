@@ -159,7 +159,7 @@ function EpisodeEditor({ mediaId, seasonId, episodes, onChange }: { mediaId: num
       </div>
 
       <form onSubmit={addBatch} className="flex flex-wrap items-end gap-2 rounded-md border border-neutral-800 bg-neutral-900/60 p-3">
-        <span className="w-full text-xs font-semibold uppercase text-neutral-500">Create a complete season</span>
+        <span className="w-full text-xs font-semibold uppercase text-neutral-500">Create a complete season</span><p className="w-full text-xs text-amber-200">These episodes will appear as Coming soon until you add downloads.</p>
         <label className="w-20 text-xs text-neutral-400">Start #<input type="number" min={1} value={batchStart} onChange={(event) => setBatchStart(event.target.value)} className={`${inputClass} mt-1 w-full`} /></label>
         <label className="w-24 text-xs text-neutral-400">Count<input type="number" min={1} max={500} value={batchCount} onChange={(event) => setBatchCount(event.target.value)} className={`${inputClass} mt-1 w-full`} /></label>
         <label className="min-w-[140px] flex-1 text-xs text-neutral-400">Title prefix<input type="text" value={batchPrefix} onChange={(event) => setBatchPrefix(event.target.value)} className={`${inputClass} mt-1 w-full`} /></label>
@@ -167,7 +167,7 @@ function EpisodeEditor({ mediaId, seasonId, episodes, onChange }: { mediaId: num
       </form>
 
       <form onSubmit={addEpisode} className="flex flex-wrap items-end gap-2 rounded-md border border-neutral-800 bg-neutral-900/60 p-3">
-        <span className="w-full text-xs font-semibold uppercase text-neutral-500">Add one episode</span>
+        <span className="w-full text-xs font-semibold uppercase text-neutral-500">Add one episode</span><p className="w-full text-xs text-amber-200">This episode will appear as Coming soon until you add a download.</p>
         <label className="w-20 text-xs text-neutral-400">#<input type="number" min={1} value={epNumber} onChange={(event) => setEpNumber(event.target.value)} required className={`${inputClass} mt-1 w-full`} /></label>
         <label className="min-w-[140px] flex-1 text-xs text-neutral-400">Title<input type="text" value={epTitle} onChange={(event) => setEpTitle(event.target.value)} className={`${inputClass} mt-1 w-full`} /></label>
         <label className="w-24 text-xs text-neutral-400">Duration<input type="text" value={epDuration} onChange={(event) => setEpDuration(event.target.value)} placeholder="24m" className={`${inputClass} mt-1 w-full`} /></label>

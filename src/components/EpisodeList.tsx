@@ -66,6 +66,18 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
 
   if (!episodes?.length) return <p className="rounded-md bg-neutral-900 p-4 text-sm text-neutral-500 ring-1 ring-neutral-800">No episodes added to this season.</p>;
 
+  const watchedCount = episodes.filter((episode) => watched.has(episode.id)).length;
+  const next = episodes.find((episode) => !watched.has(episode.id));
+  const openEpisode = (episode: EpisodeWithLinks) => {
+    setOpenId(episode.id);
+    if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${episode.id}`, episodeNumber: episode.episodeNumber, posterUrl, totalEpisodes });
+    requestAnimationFrame(() => {
+      const row = document.getElementById(`episode-${episode.id}`);
+      row?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus({ preventScroll: true });
+      row?.querySelector("button[aria-expanded]")?.scrollIntoView({ block: "start" });
+    });
+  };
+
   const selectedEpisodes = episodes.filter((episode) => selectedIds.has(episode.id));
   const availableQualities = new Set<VideoQuality>();
   let hasUnspecified = false;
@@ -157,19 +169,18 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
 
   return (
     <div className="space-y-3">
+      <section aria-label="Season progress" className="space-y-2 rounded-xl border border-violet-400/25 bg-neutral-950/90 p-3">
+        <p className="text-sm font-semibold">{watchedCount} of {episodes.length} watched</p>
+        <progress className="block h-2 w-full accent-violet-500" aria-label="Watched episodes" value={watchedCount} max={episodes.length} />
+        {next ? <button type="button" onClick={() => openEpisode(next)} className="min-h-11 w-full rounded-lg bg-violet-700 px-4 font-semibold text-white">{watchedCount ? "Continue" : "Start"} · Episode {next.episodeNumber}</button> : <p className="text-sm text-purple-200">Season complete ✓</p>}
+      </section>
       {episodes.length > 1 && <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
         event.preventDefault();
         const number = Number(new FormData(event.currentTarget).get("episode"));
         const episode = episodes.find((entry) => entry.episodeNumber === number);
         if (!episode) { setJumpError("That episode is not listed in this season."); return; }
         setJumpError("");
-        setOpenId(episode.id);
-        if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${episode.id}`, episodeNumber: number, posterUrl, totalEpisodes });
-        requestAnimationFrame(() => {
-          const row = document.getElementById(`episode-${episode.id}`);
-          row?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus({ preventScroll: true });
-          row?.querySelector("button[aria-expanded]")?.scrollIntoView({ block: "start" });
-        });
+        openEpisode(episode);
       }}>
         <label className="text-sm text-neutral-300">Jump to episode <input name="episode" type="number" min="1" required onChange={() => setJumpError("")} className="ml-1 w-20 rounded border border-neutral-700 bg-neutral-950 px-2 py-2" /></label>
         <button className="rounded border border-violet-500/40 px-3 py-2 text-sm text-purple-200">Go</button>
@@ -213,7 +224,7 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
                     {watched.has(ep.id) ? "✓ Watched" : "Mark watched"}
                   </button>
                 </div>
-                {!ep.downloadLinks?.length && <p className="text-sm text-neutral-500">No download links for this episode.</p>}
+                {!ep.downloadLinks?.length && <p className="text-sm text-neutral-500">Coming soon · No download links for this episode.</p>}
                 {!!ep.downloadLinks?.length && <DownloadOptions reportContext={`${mediaTitle || "Title #" + mediaId} · Season ${seasonNumber} · Episode ${ep.episodeNumber}`} links={ep.downloadLinks} copyWebsite={copyWebsite} />}
 
                 <CommentSection mediaId={mediaId} episodeId={ep.id} enabled={ep.commentsEnabled !== false} />

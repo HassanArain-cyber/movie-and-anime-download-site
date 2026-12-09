@@ -132,15 +132,15 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
   };
   const completed = rows.filter((row) => row.status === "done").length;
   return <section className="min-w-0 space-y-4" aria-label="Bulk Add Episodes">
-    <div><h2 className="text-xl font-bold text-white">Bulk Add Episodes</h2><p className="mt-1 text-sm text-neutral-400">Choose an anime or series and season. Enter links or match multiple video files to new episode rows.</p></div>
+    <div><h2 className="text-xl font-bold text-white">Bulk Add Episodes</h2><p className="mt-1 text-sm text-neutral-400">Choose the season, attach files or paste links, then save your episodes.</p></div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="min-w-0 text-xs text-neutral-400">Anime / series<select aria-label="Bulk anime or series" value={mediaId} disabled={targetLocked || loading} onChange={(event) => void chooseMedia(event.target.value)} className={`${control} mt-1`}><option value="">Select a title</option>{items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-      <label className="min-w-0 text-xs text-neutral-400">Season<select aria-label="Bulk season" value={seasonId} disabled={targetLocked || loading || !details} onChange={(event) => setSeasonId(event.target.value)} className={`${control} mt-1`}><option value="">Select a season</option>{details?.seasons?.map((entry: SeasonWithEpisodes) => <option key={entry.id} value={entry.id}>Season {entry.seasonNumber}{entry.name ? ` — ${entry.name}` : ""}</option>)}</select></label>
+      <label className="min-w-0 text-xs text-neutral-400">Season<select aria-label="Bulk season" value={seasonId} disabled={targetLocked || loading || !details} onChange={(event) => setSeasonId(event.target.value)} className={`${control} mt-1`}><option value="">Select a season</option>{details?.seasons?.map((entry: SeasonWithEpisodes) => <option key={entry.id} value={entry.id}>Season {entry.seasonNumber}</option>)}</select></label>
     </div>
     <label className="block min-w-0 text-xs text-neutral-400 sm:max-w-xs">Link behavior for pasted links<select aria-label="Bulk link behavior" value={linkBehavior} disabled={busy} onChange={(event) => setLinkBehavior(event.target.value as LinkBehavior)} className={`${control} mt-1`}>{LINK_BEHAVIORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     {loading && <p role="status" className="text-sm text-neutral-400">Loading titles / seasons…</p>}
     {details && !details.seasons?.length && <p className="text-sm text-amber-300">Create a season in Media first, then return here.</p>}
-    <p className="text-xs text-purple-200">Auto-fill prepares editable rows from saved metadata. Review episode names and attach your own video or download link before saving; it never uploads or publishes automatically.</p>
+    <p className="text-xs text-purple-200">Auto-fill starts a draft. Each episode needs a file or download link before saving.</p>
     <p className="text-xs leading-relaxed text-neutral-400">Files go directly to R2 using the existing secure multipart upload. Numbers are guessed from names such as S01E03.mp4; check them before submitting. Leave either the link or file empty. Duration is optional. Do not close this page during processing.</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={!season || busy || suggesting || rows.length >= 60}

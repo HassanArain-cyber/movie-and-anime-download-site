@@ -1231,7 +1231,7 @@ await page.getByLabel("Title", { exact: true }).fill(`Browser Anime ${run}`);
 await page.getByRole("button", { name: "Next", exact: true }).click();
 await page.getByLabel("First season #", { exact: true }).fill("1");
 await page.getByRole("button", { name: "Create & Continue" }).click();
-await page.getByText("Individual editing & files", { exact: true }).click();
+await page.getByText("Upload files or edit one episode", { exact: true }).click();
 const individualEditor = page.getByTestId("individual-episode-editor");
 await individualEditor.getByRole("button", { name: /Season 1/ }).click();
 await page.getByText("Create a complete season").waitFor();
@@ -1496,6 +1496,7 @@ await page.getByLabel("Link batch season").selectOption(String(qualitySeason.id)
 await page.getByRole("button", { name: "Create Episodes", exact: true }).click();
 await page.getByText("Created Episodes 1–12. Add links below; no links or other qualities were changed.", { exact: true }).waitFor();
 assert.equal(await page.getByTestId("quality-link-row").count(), 12);
+await page.locator("details").filter({ has: page.locator("summary", { hasText: /^Create episodes$/ }) }).evaluate(el => { if (!el.open) el.querySelector("summary").click(); });
 await page.getByLabel("Start episode", { exact: true }).fill("13");
 await page.getByLabel("End episode", { exact: true }).fill("100");
 await page.getByRole("button", { name: "Create Episodes", exact: true }).click();
