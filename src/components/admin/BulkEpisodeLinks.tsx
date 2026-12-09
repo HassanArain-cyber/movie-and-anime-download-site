@@ -170,11 +170,12 @@ export default function BulkEpisodeLinks({ onBusyChange, initialMediaId, onChang
     {details && <details ref={seasonForm} open={!details.seasons?.length} className="rounded-xl border border-neutral-800 px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm text-purple-300">+ Create a season</summary><form onSubmit={createSeason} className="grid gap-2 pb-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto]"><label className="text-xs text-neutral-400">New season #<input aria-label="New season number" type="number" min={1} max={10000} required value={newSeasonNumber} disabled={busy} onChange={(event) => setNewSeasonNumber(event.target.value)} className={`${control} mt-1`} /></label><label className="min-w-0 text-xs text-neutral-400">Name (optional)<input value={newSeasonName} disabled={busy} maxLength={255} onChange={(event) => setNewSeasonName(event.target.value)} placeholder="e.g. Season 2" className={`${control} mt-1`} /></label><button type="submit" disabled={busy} className="min-h-11 self-end rounded-lg border border-purple-500/40 px-3 text-sm text-purple-200 disabled:opacity-40">{seasonBusy ? "Creating…" : "Create season"}</button></form></details>}
     <details key={seasonId} open={!episodes.length || undefined} className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-950/90 p-3">
       <summary className="cursor-pointer text-sm font-semibold">Create episodes</summary>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_8rem_auto] sm:items-end">
+      <form onSubmit={event => { event.preventDefault(); void createRange(); }} className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_8rem_auto] sm:items-end">
         <label className="text-xs text-neutral-400">Start episode<input aria-label="Start episode" type="number" min={1} max={100000} value={start} disabled={busy} onChange={(event) => setStart(event.target.value)} className={`${control} mt-1`} /></label>
         <label className="text-xs text-neutral-400">End episode<input aria-label="End episode" type="number" min={1} max={100000} value={end} disabled={busy} onChange={(event) => setEnd(event.target.value)} className={`${control} mt-1`} /></label>
-        <button type="button" disabled={busy || !season} onClick={() => void createRange()} className="col-span-2 min-h-10 rounded-lg border border-purple-500/40 px-3 text-sm text-purple-200 disabled:opacity-40 sm:col-span-1 sm:justify-self-start">Create Episodes</button>
-      </div>
+        <label className="col-span-full flex min-h-10 items-center gap-2 text-sm text-amber-200"><input type="checkbox" required />List as Coming soon until links are added</label>
+        <button type="submit" disabled={busy || !season} className="col-span-2 min-h-10 rounded-lg border border-purple-500/40 px-3 text-sm text-purple-200 disabled:opacity-40 sm:col-span-1 sm:justify-self-start">Create Episodes</button>
+      </form>
       <p className="text-xs text-neutral-400">Episodes appear as Coming soon until you add a download. Choose a new range of up to 500 episodes.</p>
       </details>
     {operation === "range" && feedback}

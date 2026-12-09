@@ -131,7 +131,7 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
     setRows((current) => [...current, ...added]);
   };
   const completed = rows.filter((row) => row.status === "done").length;
-  return <section className="min-w-0 space-y-4" aria-label="Bulk Add Episodes">
+  return <section className="min-w-0 space-y-4 rounded-xl border border-neutral-800 bg-neutral-950/95 p-3 sm:p-4" aria-label="Bulk Add Episodes">
     <div><h2 className="text-xl font-bold text-white">Bulk Add Episodes</h2><p className="mt-1 text-sm text-neutral-400">Choose the season, attach files or paste links, then save your episodes.</p></div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="min-w-0 text-xs text-neutral-400">Anime / series<select aria-label="Bulk anime or series" value={mediaId} disabled={targetLocked || loading} onChange={(event) => void chooseMedia(event.target.value)} className={`${control} mt-1`}><option value="">Select a title</option>{items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
@@ -141,7 +141,7 @@ export default function BulkAddEpisodes({ onBusyChange }: { onBusyChange: (busy:
     {loading && <p role="status" className="text-sm text-neutral-400">Loading titles / seasons…</p>}
     {details && !details.seasons?.length && <p className="text-sm text-amber-300">Create a season in Media first, then return here.</p>}
     <p className="text-xs text-purple-200">Auto-fill starts a draft. Each episode needs a file or download link before saving.</p>
-    <p className="text-xs leading-relaxed text-neutral-400">Files go directly to R2 using the existing secure multipart upload. Numbers are guessed from names such as S01E03.mp4; check them before submitting. Leave either the link or file empty. Duration is optional. Do not close this page during processing.</p>
+    <p className="text-xs text-neutral-400">For file uploads, check the episode numbers matched from filenames before saving.</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={!season || busy || suggesting || rows.length >= 60}
         onClick={() => void suggestEpisodes()}
