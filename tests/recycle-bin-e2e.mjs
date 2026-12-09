@@ -79,6 +79,7 @@ try {
   await chooseAdminSection(page, "links");
   await page.getByLabel("Link batch anime or series").selectOption(String(title.id));
   await page.getByLabel("Link batch season").selectOption(String(season.id));
+  await page.getByRole("button", {name: "Manage or delete episodes"}).click();
   await page.getByText("Select episode range to delete", { exact: true }).click();
   await page.getByLabel("Delete range start").fill("13"); await page.getByLabel("Delete range end").fill("22");
   await page.getByRole("button", { name: "Select range", exact: true }).click();
@@ -105,6 +106,8 @@ try {
   await page.getByLabel("Link batch anime or series").selectOption(String(title.id));
   await page.getByLabel("Link batch season").selectOption(String(season.id));
   await page.getByRole("button", { name: "Refresh season", exact: true }).click();
+  const management = page.getByRole("button", {name: /Manage or delete episodes|Close episode management/});
+  if (await management.getAttribute("aria-expanded") !== "true") await management.click();
   await page.getByRole("button", { name: "Delete episode 13", exact: true }).click();
   await page.getByText("Episodes moved to the Recycle Bin. Their links, comments and R2 files were retained.", { exact: true }).waitFor();
   await restore("episode", episode);

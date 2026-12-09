@@ -133,3 +133,40 @@ export function ContinueWatching() {
     </section>
   );
 }
+
+export function ProgressBackup() {
+  const [message, setMessage] = useState("");
+  function download() {
+    const data = JSON.stringify({ format: "vault-watched-v1", watched: watchedMap() });
+    const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "vault-watched.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function restore(file: File) {
+    try {
+      if (file.size > 4_000_000) throw new Error("This file is too large.");
+      const data = JSON.parse(await file.text());
+      if (data?.format !== "vault-watched-v1" || !data.watched || typeof data.watched !== "object" || Array.isArray(data.watched)) throw new Error("Choose a Vault watched backup.");
+      const map = watchedMap();
+      for (const [id, rows] of Object.entries(data.watched)) {
+        if (!/^[1-9]\d*$/.test(id) || !Array.isArray(rows) || !rows.every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("Invalid episode data.");
+        const merged = [...new Set([...(map[id] ?? []), ...rows])];
+        if (merged.length > 5000) throw new Error("Too many episodes for one title.");
+        map[id] = merged;
+      }
+      localStorage.setItem(WATCHED_KEY, JSON.stringify(map));
+      broadcastChange();
+      setMessage("Watched episodes restored.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not restore this file."); }
+  }
+  return <details className="rounded-lg border border-neutral-800 bg-neutral-950/80 p-3 text-sm">
+    <summary className="cursor-pointer text-purple-200">Back up watched episodes</summary>
+    <p className="my-2 text-neutral-400">Save progress for all titles or merge a backup from another device.</p>
+    <button type="button" className="min-h-11 rounded-lg border border-violet-500/40 px-3" onClick={download}>Export backup</button>
+    <label className="mt-2 block">Restore backup<input className="mt-1 block max-w-full" type="file" accept=".json,application/json" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void restore(file); }} /></label>
+    <p role="status">{message}</p>
+  </details>;
+}

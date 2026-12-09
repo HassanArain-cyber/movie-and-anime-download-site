@@ -249,11 +249,12 @@ try {
     assert.equal(items.at(-1).genres, "Action, Fantasy", "Metadata genres persisted");
     assert.equal(items.at(-1).episodeCount, 12, "Metadata episode total persisted");
     assert.equal(items.at(-1).externalSource, type === "anime" ? "anilist" : "tvmaze", "Provider identity persisted");
-    await page.getByText("Individual editing & files", { exact: true }).click();
+    await page.getByText("Upload files or edit one episode", { exact: true }).click();
     await page.getByTestId("individual-episode-editor").getByRole("button", { name: /Season 1/ }).click();
     await page.getByText("Create a complete season", { exact: true }).waitFor();
     const individual = page.getByTestId("individual-episode-editor");
     await individual.getByLabel("Count", { exact: true }).fill("3");
+    await individual.locator("form").filter({hasText:"Create a complete season"}).getByRole("checkbox").check();
     await individual.getByRole("button", { name: "Create episodes", exact: true }).click();
     await individual.getByText("Episode 1", { exact: true }).waitFor();
     assert.equal(items.at(-1).seasons[0].episodes.length, 3);
@@ -267,9 +268,12 @@ try {
   await page.getByRole("button", { name: "Create season", exact: true }).click();
   await page.getByText("Season created. Enter the episode range below.", { exact: true }).waitFor();
   await page.getByLabel("End episode", { exact: true }).fill("24");
+  await page.getByLabel("List as Coming soon until links are added", { exact: true }).check();
   await page.getByRole("button", { name: "Create Episodes", exact: true }).click();
   await page.getByText("Created Episodes 1–24. Add links below; no links or other qualities were changed.", { exact: true }).waitFor();
   assert.equal(await page.getByTestId("quality-link-row").count(), 24);
+  if (!(await page.getByLabel("Start episode", {exact:true}).isVisible())) await page.locator("summary").filter({hasText: /^Create episodes$/}).click();
+  await page.getByLabel("List as Coming soon until links are added", { exact: true }).check();
   await page.getByRole("button", { name: "Create Episodes", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Episode numbers already exist" }).waitFor();
   assert.equal(series.seasons[1].episodes.length, 24);

@@ -85,8 +85,9 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
         <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
       ) : (
         <div className="min-w-0 space-y-4">
+          <details className="min-w-0 rounded-xl border border-neutral-800 p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-purple-300">Upload files or edit one episode</summary><p className="mb-3 text-xs text-neutral-400">Choose a season and episode to upload a file or edit its downloads.</p><div data-testid="individual-episode-editor"><SeasonEditor mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div></details>
           <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
-          <details className="min-w-0 rounded-xl border border-neutral-800 p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-purple-300">Individual editing &amp; files</summary><p className="mb-3 text-xs text-neutral-400">Edit/delete existing episodes, season archives, comments settings, or upload files using the original editors.</p><div data-testid="individual-episode-editor"><SeasonEditor mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div></details>
+
         </div>
       )}
       {fullData.type !== "movie" && (fullData.downloadLinks?.length || 0) > 0 && (

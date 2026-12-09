@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { animeFollows, media } from "@/db/schema";
 import DownloadOptions from "@/components/DownloadOptions";
 import FollowButton from "@/components/FollowButton";
+import { ProgressBackup } from "@/components/ContinueWatching";
 import SeasonPicker from "@/components/SeasonPicker";
 import { episodeArt } from "@/lib/episode-art";
 import EpisodeList from "@/components/EpisodeList";
@@ -72,9 +73,7 @@ export default async function DetailPage({ params }: PageProps) {
         </div>
         {/* Separate from the header so mobile synopsis text can flow below the poster. */}
         {item.description && (
-          <p className="vault-detail-description min-w-0 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-neutral-300">
-            {item.description}
-          </p>
+          <details className="vault-detail-description min-w-0 text-sm text-neutral-300"><summary className="cursor-pointer py-2 text-purple-200">Synopsis</summary><p className="whitespace-pre-line leading-relaxed">{item.description}</p></details>
         )}
       </div>
 
@@ -93,8 +92,7 @@ export default async function DetailPage({ params }: PageProps) {
         <div><p className="vault-eyebrow">KEEP EXPLORING</p><h2 className="mt-1 text-xl font-bold text-white">Seasons &amp; episodes</h2></div>
         {!item.seasons?.length && <div className="rounded-lg border border-dashed border-neutral-800 p-8 text-center text-neutral-500">No seasons or episodes added yet.</div>}
         {!!item.seasons?.length && <SeasonPicker seasons={item.seasons.map((s) => ({
-          id: s.id, number: s.seasonNumber, name: s.name, episodeIds: s.episodes.map((ep) => ep.id),
-          range: s.episodes.length ? [s.episodes[0].episodeNumber, s.episodes.at(-1)!.episodeNumber].filter((n, i, a) => !i || n !== a[0]).join("–") : "",
+          id: s.id, number: s.seasonNumber, episodeIds: s.episodes.map((ep) => ep.id),
         }))}>
           {item.seasons.map((season) => <div className="min-w-0 space-y-3" key={season.id}>
           {season.downloadLinks.length > 0 && <div className="space-y-2">
@@ -104,6 +102,7 @@ export default async function DetailPage({ params }: PageProps) {
           <EpisodeList artwork={Object.fromEntries(season.episodes.map((ep) => [ep.id, art[`${season.seasonNumber}:${ep.episodeNumber}`]]))} seasonNumber={season.seasonNumber} mediaId={item.id} episodes={season.episodes} copyWebsite={item.copyWebsite} mediaTitle={item.title} mediaSlug={item.slug} mediaType={item.type === "anime" ? "anime" : "series"} posterUrl={item.posterUrl} totalEpisodes={item.seasons?.reduce((count, row) => count + row.episodes.length, 0) ?? 0} />
           </div>)}
         </SeasonPicker>}
+        <ProgressBackup />
       </div>}
 
       <CommentSection mediaId={item.id} enabled={item.commentsEnabled !== false} />
