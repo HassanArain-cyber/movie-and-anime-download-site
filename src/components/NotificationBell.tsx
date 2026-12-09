@@ -20,7 +20,7 @@ export default function NotificationBell() {
   const [message, setMessage] = useState("");
   const [settings, setSettings] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
-  const closeSettings = () => { setSettings(false); if (ref.current?.open) gear.current?.focus(); };
+  const closeSettings = () => { setSettings(false); if (gear.current?.closest("details[open]")) gear.current.focus(); };
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) ref.current.open = false; };
