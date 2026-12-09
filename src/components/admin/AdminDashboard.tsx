@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import CompactSelect from "../CompactSelect";
 import styles from "./AdminCompact.module.css";
 import RecycleBin from "./RecycleBin";
 import BulkEpisodeLinks from "./BulkEpisodeLinks";
@@ -19,6 +20,10 @@ const sectionGroups = [
   { label: "Community", sections: [["requests", "Requests"], ["moderation", "Comment moderation"]] },
   { label: "Site tools", sections: [["health", "Link checker"], ["appearance", "Appearance"], ["recycle", "Recycle bin"]] },
 ] as const;
+
+const sectionOptions = sectionGroups.flatMap(({ label, sections }) =>
+  sections.map(([value, name]) => ({ value, label: name, group: label }))
+);
 
 type Tab = (typeof sectionGroups)[number]["sections"][number][0];
 
@@ -87,25 +92,15 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       </div>
 
       <div ref={navigation} role="navigation" aria-label="Admin sections" className={`${styles.navigation} flex items-center gap-3 rounded-lg border border-neutral-800 px-3 py-2`}>
-        <label htmlFor="admin-section" className="text-sm font-medium text-neutral-300">Section</label>
-        <select
-          id="admin-section"
-          value={tab}
-          disabled={bulkBusy}
-          onChange={(event) => {
-            const next = event.target.value as Tab;
+        <span className="text-sm font-medium text-neutral-300">Section</span>
+        <div className="min-w-0 flex-1 sm:max-w-xs [&>button]:w-full">
+          <CompactSelect label="Section" value={tab} options={sectionOptions} active disabled={bulkBusy} onChange={(value) => {
+            const next = value as Tab;
             if (next === "bulk") setBulkOpened(true);
             if (next === "links") setLinksOpened(true);
             setTab(next);
-          }}
-          className="min-h-10 min-w-0 flex-1 rounded-md border border-purple-400/40 bg-neutral-900 px-3 text-sm text-white sm:max-w-xs"
-        >
-          {sectionGroups.map(({ label, sections }) => (
-            <optgroup key={label} label={label}>
-              {sections.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </optgroup>
-          ))}
-        </select>
+          }} />
+        </div>
       </div>
 
       <div ref={panel} className="min-w-0">

@@ -19,6 +19,22 @@
     animation: vault-cinematic-enter 500ms cubic-bezier(.2, .75, .2, 1) var(--vault-enter-delay, 0ms) backwards;
   }
 
+  /* A poster can already be visible when the observer fires. Keep its
+     position stable under the finger and start the fade immediately. */
+  @media (hover: none), (pointer: coarse) {
+    .vault-poster-grid .vault-card.vault-motion-play {
+      animation: vault-cinematic-fade 180ms ease-out;
+    }
+
+    .vault-card .vault-card-poster::after {
+      content: none;
+    }
+
+    .vault-card-poster > span {
+      backdrop-filter: none;
+    }
+  }
+
   /* Structural panels keep their true geometry throughout the transition.
      Scaling a hero makes 44px mobile tap targets measure below 44px. */
   :is(.vault-hero, .vault-detail, .vault-season).vault-motion-play {

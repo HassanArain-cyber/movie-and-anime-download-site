@@ -9,6 +9,8 @@ import { db } from "@/db";
 import { animeFollows, media } from "@/db/schema";
 import DownloadOptions from "@/components/DownloadOptions";
 import FollowButton from "@/components/FollowButton";
+import SeasonPicker from "@/components/SeasonPicker";
+import { episodeArt } from "@/lib/episode-art";
 import EpisodeList from "@/components/EpisodeList";
 import CommentSection from "@/components/CommentSection";
 import MediaCard from "@/components/MediaCard";
@@ -35,6 +37,7 @@ export default async function DetailPage({ params }: PageProps) {
   const [found] = await db.select({ id: media.id }).from(media).where(and(eq(media.slug, slug), eq(media.type, type), await activeContent("media", media.id))).limit(1);
   if (!found) notFound();
   const item = await getMediaDetails(found.id);
+  const art = item.seasons?.length ? await episodeArt(item.externalSource, item.externalId) : {};
   let followerCount: number | undefined;
   try { followerCount = (await db.select({ value: count() }).from(animeFollows).where(eq(animeFollows.mediaId, item.id)))[0].value; }
   catch (error) {
@@ -81,7 +84,7 @@ export default async function DetailPage({ params }: PageProps) {
             <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">{item.type === "movie" ? "Available downloads" : "Additional downloads"}</h2>
             <p className="text-xs text-neutral-400">Choose a quality and source</p>
           </div>
-          <DownloadOptions links={item.downloadLinks!} copyWebsite={item.copyWebsite} />
+          <DownloadOptions reportContext={item.title} links={item.downloadLinks!} copyWebsite={item.copyWebsite} />
         </section>
       )}
       {item.type === "movie" && !item.downloadLinks?.length && <p className="rounded-xl border border-white/10 bg-neutral-900/50 px-4 py-3 text-sm text-neutral-400">No download links available yet.</p>}
@@ -89,20 +92,18 @@ export default async function DetailPage({ params }: PageProps) {
       {item.type !== "movie" && <div className="space-y-4">
         <div><p className="vault-eyebrow">KEEP EXPLORING</p><h2 className="mt-1 text-xl font-bold text-white">Seasons &amp; episodes</h2></div>
         {!item.seasons?.length && <div className="rounded-lg border border-dashed border-neutral-800 p-8 text-center text-neutral-500">No seasons or episodes added yet.</div>}
-        {item.seasons?.map((season) => <details key={season.id} open className="vault-season group">
-          <summary className="flex cursor-pointer list-none items-center gap-3 p-4 sm:p-5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-purple-500/10 text-sm font-bold text-purple-300">{String(season.seasonNumber).padStart(2, "0")}</span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white sm:text-base">Season {season.seasonNumber}{season.name ? ` — ${season.name}` : ""}</span><span className="mt-1 block text-xs text-neutral-400">{season.episodes.length} episodes</span></span>
-            <span aria-hidden="true" className="text-purple-300 transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="space-y-4 border-t border-white/5 p-3 sm:p-5">
+        {!!item.seasons?.length && <SeasonPicker seasons={item.seasons.map((s) => ({
+          id: s.id, number: s.seasonNumber, name: s.name, episodeIds: s.episodes.map((ep) => ep.id),
+          range: s.episodes.length ? [s.episodes[0].episodeNumber, s.episodes.at(-1)!.episodeNumber].filter((n, i, a) => !i || n !== a[0]).join("–") : "",
+        }))}>
+          {item.seasons.map((season) => <div className="min-w-0 space-y-3" key={season.id}>
           {season.downloadLinks.length > 0 && <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Complete season downloads</h3>
-            <DownloadOptions links={season.downloadLinks} copyWebsite={item.copyWebsite} />
+            <DownloadOptions reportContext={`${item.title} · Season ${season.seasonNumber}`} links={season.downloadLinks} copyWebsite={item.copyWebsite} />
           </div>}
-          <EpisodeList mediaId={item.id} episodes={season.episodes} copyWebsite={item.copyWebsite} mediaTitle={item.title} mediaSlug={item.slug} mediaType={item.type === "anime" ? "anime" : "series"} posterUrl={item.posterUrl} totalEpisodes={item.seasons?.reduce((count, row) => count + row.episodes.length, 0) ?? 0} />
-          </div>
-        </details>)}
+          <EpisodeList artwork={Object.fromEntries(season.episodes.map((ep) => [ep.id, art[`${season.seasonNumber}:${ep.episodeNumber}`]]))} seasonNumber={season.seasonNumber} mediaId={item.id} episodes={season.episodes} copyWebsite={item.copyWebsite} mediaTitle={item.title} mediaSlug={item.slug} mediaType={item.type === "anime" ? "anime" : "series"} posterUrl={item.posterUrl} totalEpisodes={item.seasons?.reduce((count, row) => count + row.episodes.length, 0) ?? 0} />
+          </div>)}
+        </SeasonPicker>}
       </div>}
 
       <CommentSection mediaId={item.id} enabled={item.commentsEnabled !== false} />

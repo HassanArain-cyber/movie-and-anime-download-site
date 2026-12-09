@@ -1,3 +1,4 @@
+import { chooseAdminSection } from "./admin-section.mjs";
 // Global-delete regressions run LAST in the disposable suite. Never a live DB.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -50,7 +51,7 @@ try {
   await page.getByPlaceholder("Password", { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || "test-admin-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   for (const [kind, table, tab, heading] of [["comments", "comments", "moderation", "Comment moderation"], ["requests", "contact_requests", "requests", "Submitted requests"]]) {
-    await page.getByLabel("Section", { exact: true }).selectOption(tab);
+    await chooseAdminSection(page, tab);
     const section = page.getByRole("region", { name: heading, exact: true }), button = section.getByRole("button", { name: "Delete All", exact: true });
     const beforeCount = await count(table);
     accept = false; await button.click();

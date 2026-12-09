@@ -1,3 +1,4 @@
+import { chooseAdminSection } from "./admin-section.mjs";
 // Real built Admin UI + in-memory API fixtures. No database or provider access.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -173,7 +174,15 @@ try {
 
   // Link audit cards must take Admin directly to the right anime/movie and
   // must not present an inconclusive HEAD check as a yellow broken warning.
-  await page.getByLabel("Section", { exact: true }).selectOption("health");
+  await page.setViewportSize({ width: 360, height: 800 });
+  const sectionTrigger = page.getByRole("combobox", { name: "Section", exact: true });
+  await sectionTrigger.click();
+  const sectionMenu = page.getByRole("listbox", { name: "Section", exact: true });
+  assert.equal(await sectionMenu.getByRole("option").count(), 10);
+  assert.ok((await sectionMenu.boundingBox()).height <= 242, "admin picker stays compact on mobile");
+  await page.keyboard.press("Escape");
+  assert.equal(await sectionTrigger.getAttribute("aria-expanded"), "false");
+  await chooseAdminSection(page, "health");
   await page.getByRole("button", { name: "Check links", exact: true }).click();
   const animeAudit = page.getByRole("link", { name: "Open Tokyo Revengers to review download link 41" });
   await animeAudit.waitFor();
@@ -183,7 +192,7 @@ try {
   assert.equal((await animeAudit.getByText("Unverified", { exact: true }).getAttribute("class")).includes("amber"), false);
   await page.getByLabel("Show issues only").check();
   assert.equal(await page.getByRole("link", { name: "Open A Working Link to review download link 43" }).count(), 0);
-  await page.getByLabel("Section", { exact: true }).selectOption("media");
+  await chooseAdminSection(page, "media");
 
   const assertFits = async (screen) => {
     for (const width of [320, 360, 390, 768, 1280]) {
@@ -250,7 +259,7 @@ try {
     assert.equal(items.at(-1).seasons[0].episodes.length, 3);
     await page.getByRole("button", { name: "← Back to media", exact: true }).click();
   }
-  await page.getByLabel("Section", { exact: true }).selectOption("links");
+  await chooseAdminSection(page, "links");
   const series = items.find((item) => item.type === "series");
   await page.getByLabel("Link batch anime or series").selectOption(String(series.id));
   await page.getByText("+ Create a season", { exact: true }).click();
@@ -293,7 +302,7 @@ try {
       return el.contains(document.elementFromPoint(box.right - 8, box.top + box.height / 2));
     }), true, "Save All must not be covered by the public floating scroll control");
   }
-  await page.getByLabel("Section", { exact: true }).selectOption("media");
+  await chooseAdminSection(page, "media");
   for (const width of [320, 360, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `library fits at ${width}`);
@@ -434,10 +443,10 @@ try {
   await publicInput.fill(""); await page.getByRole("button", { name: "Close anime search", exact: true }).click();
   // Density stays scoped to Admin. Wallpaper must keep its original sizing.
   for (const name of ["categories", "requests", "moderation", "bulk"]) {
-    await page.getByLabel("Section", { exact: true }).selectOption(name);
+    await chooseAdminSection(page, name);
     await assertFits(`${name} workspace`);
   }
-  await page.getByLabel("Section", { exact: true }).selectOption("appearance");
+  await chooseAdminSection(page, "appearance");
   const wallpaperHeading = page.getByRole("heading", { name: "Website background wallpaper", exact: true });
   await wallpaperHeading.waitFor();
   assert.equal(await wallpaperHeading.evaluate((element) => getComputedStyle(element).fontSize), "18px", "Wallpaper retains original typography, not the Admin density overrides");
@@ -457,7 +466,7 @@ try {
   await copySettings.getByText("Saved website: https://downloader.example/open", { exact: true }).waitFor();
   assert.deepEqual(writes.filter((entry) => entry.path === "/api/site-settings/copy-website").map((entry) => entry.body), [{ url: "https://downloader.example/open" }]);
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByLabel("Section", { exact: true }).selectOption("appearance");
+  await chooseAdminSection(page, "appearance");
   await websiteLoaded.waitFor();
   assert.equal(await websiteField.inputValue(), "https://downloader.example/open", "the saved website is still there after a refresh");
   assert.equal(await copySettings.getByRole("button", { name: "Update website", exact: true }).isDisabled(), true, "unchanged value is not re-saved");
@@ -467,7 +476,7 @@ try {
   await assertFits("Copy Link website settings");
   // Compact bin: full metadata across >100 items; zero mounted episode rows
   // while collapsed. All mutations here hit fixture APIs, never a real DB/R2.
-  await page.getByLabel("Section", { exact: true }).selectOption("recycle");
+  await chooseAdminSection(page, "recycle");
   const bin = page.getByRole("region", { name: "Recycle Bin", exact: true });
   await bin.getByRole("button", { name: "All 127", exact: true }).waitFor();
   assert.equal(await bin.getByTestId("bin-title-folder").count(), 3);
@@ -543,13 +552,13 @@ try {
     assert.ok(Math.abs(navBox.y - (headerBox.y + headerBox.height)) <= 2, `sticky Admin tabs clear the public header at ${width}`);
     assert.ok(navBox.y + navBox.height < 900, "Admin tabs stay visible");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `expanded bin fits ${width}`);
-    await page.getByLabel("Section", { exact: true }).selectOption("requests");
+    await chooseAdminSection(page, "requests");
     const requestsHeading = page.getByRole("heading", { name: "Submitted requests", exact: true });
     await requestsHeading.waitFor();
-    assert.equal(await page.getByLabel("Section", { exact: true }).inputValue(), "requests");
+    assert.equal(await page.getByLabel("Section", { exact: true }).getAttribute("data-value"), "requests");
     const headingBox = await requestsHeading.boundingBox(), switchedNav = await adminNav.boundingBox();
     assert.ok(headingBox.y >= switchedNav.y + switchedNav.height - 1, "new section starts below sticky navigation, not behind it");
-    await page.getByLabel("Section", { exact: true }).selectOption("recycle");
+    await chooseAdminSection(page, "recycle");
     await filter("Attack on Titan 109 deleted episodes").waitFor();
   }
   // The same concise dialog covers seasons and titles; payloads stay unchanged.
@@ -578,7 +587,7 @@ try {
   for (const kind of ["comments", "requests"]) {
     const records = Array.from({ length: 511 }, (_, index) => kind === "comments" ? { id: index + 1, parentId: null, body: `Comment ${index}`, isHidden: index % 2 === 0, isSpoiler: false, reportCount: 0, mediaId: 1, mediaTitle: "Fixture", mediaType: "anime", episodeId: null, createdAt: "2026-11-07T00:00:00Z" } : { id: index + 1, name: `Request ${index}`, requestType: "Anime", message: "Fixture request", createdAt: "2026-11-07T00:00:00Z" });
     if (kind === "comments") moderationItems = records; else requestItems = records;
-    await page.getByLabel("Section", { exact: true }).selectOption(kind === "comments" ? "moderation" : "requests");
+    await chooseAdminSection(page, kind === "comments" ? "moderation" : "requests");
     const section = page.getByRole("region", { name: kind === "comments" ? "Comment moderation" : "Submitted requests", exact: true });
     const deleteAll = section.getByRole("button", { name: "Delete All", exact: true });
     await page.waitForFunction((label) => { const section = document.querySelector(`[aria-labelledby="${label}"]`); const button = [...section.querySelectorAll("button")].find((entry) => entry.textContent === "Delete All"); return button && !button.disabled; }, kind === "comments" ? "comment-moderation-heading" : "requests-heading");
