@@ -80,7 +80,7 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     <div className={tab === "appearance" ? "space-y-6" : `${styles.compact} space-y-3`}>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
+          <h1 className="text-2xl font-bold text-white"><span className="sm:hidden">Gojo’s Vault <span className="ml-1 rounded-md bg-violet-500/20 px-2 py-1 align-middle text-xs font-semibold text-violet-200">Mobile admin</span></span><span className="hidden sm:inline">Admin Dashboard</span></h1>
         </div>
         <button
           disabled={bulkBusy}

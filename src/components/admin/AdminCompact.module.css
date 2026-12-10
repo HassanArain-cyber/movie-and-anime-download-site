@@ -49,3 +49,48 @@
   scrollbar-width: thin;
   box-shadow: 0 1px 0 rgb(168 85 247 / 12%);
 }
+
+@media (max-width: 639px) {
+  .compact {
+    background: #191921;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .compact h1, .compact [data-editor-title] { font-size: 1.2rem; }
+  .compact .navigation {
+    background: #2c2b35;
+    border-color: #44424e;
+    padding: 3px;
+  }
+  .navigation > span { padding-inline: .65rem; }
+  .compact .navigation > div > button {
+    min-height: 42px;
+    background: #674997;
+    color: white;
+    font-weight: 600;
+  }
+  .compact section[aria-label="Bulk episode quality links"] {
+    background: #23232c;
+    border-color: #44424e;
+    padding: 12px;
+  }
+  .compact section[aria-label="Bulk episode quality links"] h2 { font-size: 1.05rem; }
+  .compact section[aria-label="Bulk episode quality links"] h3 { font-size: .95rem; }
+  .compact section[aria-label="Bulk episode quality links"] :is(select, input[type="text"], details) {
+    background: #302f39;
+    border-color: #494752;
+  }
+  .compact section[aria-label="Bulk episode quality links"] :is(select, input[type="text"], summary) {
+    min-height: 44px;
+  }
+  .compact [aria-label="Episode link rows"] { border: 0; border-radius: 0; }
+  .compact [data-testid="quality-link-row"] th label {
+    display: block;
+    padding: .7rem .3rem;
+    background: #302f39;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .compact [data-testid="quality-link-row"] :is(td, th) { padding: .25rem; }
+  .compact [data-testid="quality-link-row"] [role="status"]:empty { display: none; }
+}
