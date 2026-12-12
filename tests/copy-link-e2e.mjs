@@ -160,7 +160,16 @@ try {
   await quick.getByLabel("Batch link quality").selectOption("720p");
   assert.equal(await quick.getByLabel("Batch link behavior").inputValue(), "open", "Open Link stays the default");
   assert.equal(await quick.getByLabel("Link for episode 1", { exact: true }).isDisabled(), true, "an existing quality is never overwritten");
-  for (const number of [2, 3]) await quick.getByLabel(`Link for episode ${number}`, { exact: true }).fill(`https://example.com/ep${number}-720.mp4`);
+  await quick.getByText("Paste numbered links", { exact: true }).click();
+  const numbered = quick.getByLabel("Numbered episode links");
+  const matchButton = quick.getByRole("button", { name: "Match episodes" });
+  await numbered.fill("Ep 2 https://example.com/2\nS2E03 https://example.com/3");
+  await matchButton.click();
+  await quick.getByText(/belongs to Season 2/).waitFor();
+  assert.equal(await quick.getByLabel("Link for episode 2", { exact: true }).inputValue(), "");
+  await numbered.fill("Ep 3 https://example.com/ep3-720.mp4\nEp 2 https://example.com/ep2-720.mp4");
+  await matchButton.click();
+  for (const n of [2, 3]) assert.equal(await quick.getByLabel("Link for episode " + n, { exact: true }).inputValue(), "https://example.com/ep" + n + "-720.mp4");
   await quick.getByRole("button", { name: "Save All", exact: true }).click();
   await quick.getByText(/^2 saved · 0 failed/).waitFor();
   await quick.getByLabel("Batch link quality").selectOption("1080p");
@@ -181,6 +190,7 @@ try {
 
   await page.getByText("Edit individual links", { exact: true }).click();
   await page.getByTestId("individual-episode-editor").getByRole("button", { name: /Season 1/ }).click();
+  await page.getByText("Full season links", { exact: true }).click();
   const archiveForm = page.getByRole("form", { name: "Download link form complete season", exact: true });
   await archiveForm.getByText("Optional label & file size").click();
   await archiveForm.getByLabel("Label", { exact: true }).fill("Season archive");
