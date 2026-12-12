@@ -715,6 +715,24 @@ await page.getByRole("button", { name: "Open navigation menu" }).click();
 const mobileDrawer = page.getByRole("navigation", { name: "Site navigation" });
 assert.deepEqual(await (await guestMenuSession).json(), { authed: false });
 assert.equal(await page.getByRole("link", { name: "Admin", exact: true }).count(), 0, "guests never see an Admin link");
+// Chrome owns the native dialog. Exercise each response at the browser event boundary.
+const installButton = mobileDrawer.getByRole("button", { name: "Install Vault" });
+for (const outcome of ["dismissed", "accepted"]) {
+  await page.evaluate((choice) => {
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: async () => { document.body.dataset.installChoice = choice; },
+      userChoice: Promise.resolve({ outcome: choice }),
+    });
+    window.dispatchEvent(event);
+  }, outcome);
+  await installButton.click();
+  assert.equal(await page.locator("body").getAttribute("data-install-choice"), outcome);
+  if (outcome === "dismissed") {
+    await installButton.click();
+    await mobileDrawer.getByRole("status").filter({ hasText: /Home screen/i }).waitFor();
+  }
+}
+await installButton.waitFor({ state: "detached" });
 await mobileDrawer.locator('a[href="/movie"]').click();
 await page.waitForURL((url) => url.pathname === "/movie");
 await page.getByRole("heading", { name: "Movies", exact: true }).waitFor();

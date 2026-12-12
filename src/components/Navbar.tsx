@@ -9,6 +9,11 @@ import { SnowModeToggle } from "./SnowMode";
 import RequestContact from "@/components/RequestContact";
 
 
+type InstallEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
 type SearchSuggestion = {
   id: number;
   type: "movie" | "anime" | "series";
@@ -79,6 +84,53 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const installEvent = useRef<InstallEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [installBusy, setInstallBusy] = useState(false);
+  const [installHelp, setInstallHelp] = useState("");
+  useEffect(() => {
+    const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui)");
+    const markInstalled = () => { installEvent.current = null; setInstalled(true); };
+    const checkMode = () => {
+      if (mode.matches || (navigator as Navigator & { standalone?: boolean }).standalone) markInstalled();
+    };
+    const capture = (event: Event) => {
+      event.preventDefault();
+      installEvent.current = event as InstallEvent;
+      setInstallHelp("");
+    };
+    checkMode();
+    mode.addEventListener("change", checkMode);
+    window.addEventListener("beforeinstallprompt", capture);
+    window.addEventListener("appinstalled", markInstalled);
+    return () => {
+      mode.removeEventListener("change", checkMode);
+      window.removeEventListener("beforeinstallprompt", capture);
+      window.removeEventListener("appinstalled", markInstalled);
+    };
+  }, []);
+
+  async function installVault() {
+    const event = installEvent.current;
+    if (event) {
+      installEvent.current = null;
+      setInstallBusy(true);
+      try {
+        await event.prompt();
+        if ((await event.userChoice).outcome === "accepted") setInstalled(true);
+        return;
+      } catch {
+        // Some browsers invalidate the prompt before the user opens the drawer.
+      } finally {
+        setInstallBusy(false);
+      }
+    }
+    const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    setInstallHelp(appleMobile
+      ? "In Safari, tap Share, then Add to Home Screen."
+      : "Open your browser menu and look for Install app or Add to Home screen. If neither appears, try opening Vault in Chrome.");
+  }
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [searchExpanded, setSearchExpanded] = useState(false);
@@ -370,6 +422,14 @@ export default function Navbar() {
                 </div>
               </div>
             ))}
+            {!installed && <div className="mt-3 border-t border-white/10 pt-2">
+              <button type="button" onClick={installVault} disabled={installBusy}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-purple-200 hover:bg-violet-500/10 focus-visible:outline-2 focus-visible:outline-purple-400">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
+                Install Vault
+              </button>
+              {installHelp && <p role="status" className="px-3 pb-2 text-xs leading-relaxed text-neutral-300">{installHelp}</p>}
+            </div>}
             <AdminMenuLink onNavigate={() => setMenuOpen(false)} />
           </nav>
         </>
