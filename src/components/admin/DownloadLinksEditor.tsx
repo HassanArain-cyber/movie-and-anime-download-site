@@ -1,5 +1,7 @@
 "use client";
 
+import { orderLinks } from "@/lib/episode-order";
+
 import { useEffect, useRef, useState } from "react";
 import type { CompletedUpload, DownloadLink, LinkBehavior, StorageStatus, VideoQuality } from "@/lib/types";
 import { formatBytes, getLinkProvider, getProviderLabel, getQuality, LINK_BEHAVIORS, QUALITIES, qualityDisplay, safeWebsiteUrl, websiteHost } from "@/lib/media-links";
@@ -113,15 +115,15 @@ export default function DownloadLinksEditor({ source, mediaId, seasonId, episode
   const scope = episodeId ? "episode" : seasonId ? "complete season" : "movie";
   const accept = kind === "archive" ? ".zip,.rar,.7z" : ".mp4,.webm,.mkv,.mov,.avi,.m4v";
 
-  const visibleLinks = links.filter(link => !source || (["r2", "local"].includes(getLinkProvider(link)) ? source === "file" : source === "link"));
+  const visibleLinks = orderLinks(links).filter(link => !source || (["r2", "local"].includes(getLinkProvider(link)) ? source === "file" : source === "link"));
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Download links · {scope}</h3>
-        <span className="text-xs text-neutral-500">Private R2 files + Telegram/external links</span>
+        <span className="text-xs text-neutral-500">{source === "file" ? "Direct file" : source === "link" ? "Telegram or external link" : "Files and links"}</span>
       </div>
 
-      <p className="text-xs text-neutral-500">Each saved link is a separate download version. Add one per quality; its label, file size, and URL or private R2 object are kept independently.</p>
+
 
       <div className="space-y-2">
         {visibleLinks.length === 0 && <p className="rounded-md bg-neutral-900 p-3 text-sm text-neutral-500 ring-1 ring-neutral-800">No links added yet.</p>}
