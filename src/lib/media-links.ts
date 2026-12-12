@@ -51,8 +51,10 @@ export function isLegacyUpload(url: string): boolean {
 
 /** Never turn an old javascript:/data: record into a clickable link. */
 export function safeExternalUrl(value: string): string | null {
+  if (/[\r\n\t]/.test(value)) return null;
   try {
     const url = new URL(value.trim());
+    if (url.username || url.password) return null;
     if (!["http:", "https:", "tg:", "magnet:"].includes(url.protocol)) return null;
     if ((url.protocol === "https:" || url.protocol === "http:") && !url.hostname) return null;
     return value.trim();

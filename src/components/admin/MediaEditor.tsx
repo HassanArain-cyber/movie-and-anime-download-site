@@ -64,7 +64,7 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
   if (!fullData) return <div role="alert" className="rounded-lg border border-red-900 bg-neutral-900 p-8 text-center text-red-400">{err || "Media not found"}</div>;
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div data-episode-workspace={fullData.type !== "movie" ? "" : undefined} className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <button type="button" disabled={episodesBusy} onClick={onCancel} className="text-sm text-neutral-400 hover:text-white">← Back to media</button>
@@ -79,15 +79,22 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
         <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
       ) : (
         <div className="min-w-0 space-y-4">
-          <EpisodeSourceSwitch value={source} disabled={episodesBusy} onChange={value => {setSource(value); if (value === "file") setFileOpened(true);}} />
-          <div hidden={source !== "link"} className="space-y-3">
-
-            <details className="rounded-xl border border-neutral-800 p-3"><summary className="cursor-pointer py-2 text-sm text-purple-300">Edit individual links</summary>
-              <div data-testid={source === "link" ? "individual-episode-editor" : undefined}><SeasonEditor source="link" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>
-            </details>
-            <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
-          </div>
-          {fileOpened && <div hidden={source !== "file"} data-testid={source === "file" ? "individual-episode-editor" : undefined}><SeasonEditor source="file" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>}
+          <details data-upload-panel="" className="rounded-xl border border-neutral-700 px-3">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">Upload files or edit one episode</summary>
+            <div className="space-y-3 pb-3">
+              <EpisodeSourceSwitch value={source} disabled={episodesBusy} onChange={value => {
+                setSource(value);
+                if (value === "file") setFileOpened(true);
+              }} />
+              <div hidden={source !== "link"} data-testid={source === "link" ? "individual-episode-editor" : undefined}>
+                <SeasonEditor source="link" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} />
+              </div>
+              {fileOpened && <div hidden={source !== "file"} data-testid={source === "file" ? "individual-episode-editor" : undefined}>
+                <SeasonEditor source="file" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} />
+              </div>}
+            </div>
+          </details>
+          <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
         </div>
       )}
       <details className="rounded-lg border border-neutral-800 p-3"><summary className="min-h-10 cursor-pointer py-2 text-sm text-neutral-400">Advanced title settings</summary>

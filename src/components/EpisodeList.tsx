@@ -92,7 +92,7 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
   }
 
   const watchedCount = episodes.filter((episode) => watched.has(episode.id)).length;
-  const next = episodes.find((episode) => !watched.has(episode.id));
+  const next = ordered.find((episode) => !watched.has(episode.id));
   const openEpisode = (episode: EpisodeWithLinks) => {
     setOpenId(episode.id);
     if (mediaSlug && mediaTitle && mediaType) saveContinueEpisode({ mediaId, title: mediaTitle, href: `/${mediaType}/${mediaSlug}#episode-${episode.id}`, episodeNumber: episode.episodeNumber, posterUrl, totalEpisodes });
@@ -103,7 +103,7 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
     });
   };
 
-  const selectedEpisodes = episodes.filter((episode) => selectedIds.has(episode.id));
+  const selectedEpisodes = ordered.filter((episode) => selectedIds.has(episode.id));
   const availableQualities = new Set<VideoQuality>();
   let hasUnspecified = false;
   for (const episode of episodes) {
@@ -235,7 +235,7 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
         </form>
       )}
       <div className={styles.grid}>
-        {episodes.map((ep, index) => {
+        {ordered.map((ep, index) => {
           const open = openId === ep.id;
           return (
             <div key={ep.id} id={`episode-${ep.id}`} className={styles.entry} style={{ "--card-order": index * 2, "--panel-mobile": Math.floor(index / 3) * 6 + 5, "--panel-wide": Math.floor(index / 6) * 12 + 11 } as CSSProperties}>

@@ -262,7 +262,7 @@ try {
     assert.equal(items.at(-1).genres, "Action, Fantasy", "Metadata genres persisted");
     assert.equal(items.at(-1).episodeCount, 12, "Metadata episode total persisted");
     assert.equal(items.at(-1).externalSource, type === "anime" ? "anilist" : "tvmaze", "Provider identity persisted");
-    await page.getByText("Edit individual links", { exact: true }).click();
+    await page.getByText("Upload files or edit one episode", { exact: true }).click();
     await page.getByTestId("individual-episode-editor").getByRole("button", { name: /Season 1/ }).click();
     await page.getByText("Create a complete season", { exact: true }).waitFor();
     const individual = page.getByTestId("individual-episode-editor");

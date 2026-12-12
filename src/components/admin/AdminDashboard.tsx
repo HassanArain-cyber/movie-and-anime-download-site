@@ -92,8 +92,9 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       </div>
 
       <div ref={navigation} role="navigation" aria-label="Admin sections" className={`${styles.navigation} flex items-center gap-3 rounded-lg border border-neutral-800 px-3 py-2`}>
-        <span className="text-sm font-medium text-neutral-300">Section</span>
+        <span className="text-sm font-medium text-neutral-300"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Section</span>
         <div className="min-w-0 flex-1 sm:max-w-xs [&>button]:w-full">
+          {tab === "media" && <svg aria-hidden="true" className="pointer-events-none absolute hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 6-5 4 3 4-5 5 5"/></svg>}
           <CompactSelect label="Section" value={tab} options={sectionOptions} active disabled={bulkBusy} onChange={(value) => {
             const next = value as Tab;
             if (next === "bulk") setBulkOpened(true);

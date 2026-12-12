@@ -1233,6 +1233,7 @@ await page.getByLabel("Title", { exact: true }).fill(`Browser Anime ${run}`);
 await page.getByRole("button", { name: "Next", exact: true }).click();
 await page.getByLabel("First season #", { exact: true }).fill("1");
 await page.getByRole("button", { name: "Create & Continue" }).click();
+await page.getByText("Upload files or edit one episode", { exact: true }).click();
 await page.getByRole("button", {name:"Direct file", exact:true}).click();
 const individualEditor = page.getByTestId("individual-episode-editor");
 await individualEditor.getByRole("button", { name: /Season 1/ }).click();
@@ -1251,7 +1252,7 @@ await page.getByText("S01E01-720p.mp4").locator("..").locator("select").selectOp
 await page.getByRole("button", { name: "Upload / retry batch" }).click();
 await page.getByText("2 files uploaded and attached. Failed rows can be retried without re-uploading completed files.").waitFor({ timeout: 60000 });
 await page.getByRole("group", {name:"Episode source"}).getByRole("button",{name:"Link",exact:true}).click();
-await page.getByText("Edit individual links",{exact:true}).click();
+
 await individualEditor.getByRole("button",{name:/Season 1/}).click();
 await individualEditor.getByText("Episode 1", { exact: true }).click();
 const episodeForm = page.getByRole("form", { name: "Download link form episode" });

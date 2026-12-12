@@ -94,3 +94,167 @@
   .compact [data-testid="quality-link-row"] :is(td, th) { padding: .25rem; }
   .compact [data-testid="quality-link-row"] [role="status"]:empty { display: none; }
 }
+
+.compact [data-season-tools] {
+  background: #22222c;
+  border: 1px solid #40404e;
+  border-radius: 14px;
+  padding: 12px;
+}
+.compact [data-season-tools] :is(form, [aria-expanded], input, select, button),
+.compact [aria-label="Episode link rows"] input {
+  min-width: 0;
+  scroll-margin-block: 10rem 6rem;
+}
+.compact [data-season-tools] [aria-expanded] { min-height: 44px; overflow-wrap: anywhere; }
+.compact [data-season-tools] form { background: #262631; border-color: #41414d; }
+.compact [data-season-tools] :is(input:not([type="checkbox"]), select) {
+  max-width: 100%;
+  background: #31313e;
+  border-color: #505060;
+}
+.compact [data-season-tools] button:is([type="submit"], :global(.bg-red-600)) {
+  background: #7452ce;
+  min-height: 42px;
+}
+.compact [data-task], .compact details:has(> [data-testid="individual-episode-editor"]) {
+  background: #2b2b36;
+  border: 1px solid #41414d;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.compact [data-task] > summary, .compact details:has(> [data-testid="individual-episode-editor"]) > summary {
+  cursor: pointer;
+  padding-block: 13px;
+  color: #faf9ff;
+  font-weight: 600;
+  min-height: 44px;
+}
+.compact [data-task][open] { padding-bottom: 10px; }
+.compact [data-season-tools] > div > div > div:first-child { background: #30303c; }
+.compact [data-season-tools] :global(.text-neutral-500) { color: #b8b6c8; }
+@media (max-width: 480px) {
+  .compact [data-season-tools] { padding: 8px; }
+  .compact [data-season-tools] :is(form, [data-task]) { padding-inline: 8px; }
+  .compact [data-season-tools] form > label { min-width: 0; max-width: 100%; }
+  .compact [data-season-tools] form > label > input:not([type="checkbox"]) { width: 100%; }
+  .compact [aria-label="Episode link rows"] { max-height: none; overflow: visible; }
+  .compact [aria-label="Episode link rows"] thead { position: static; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compact [data-task][open] > :not(summary), .compact [data-season-tools] [aria-expanded="true"] {
+    animation: revealTask 160ms ease-out;
+  }
+  .compact [data-season-tools] button { transition: background-color 150ms, transform 150ms; }
+  .compact [data-season-tools] button:active { transform: scale(.98); }
+}
+@keyframes revealTask {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Only the selected series editor gets the mobile workspace layout. */
+@media (max-width: 639px) {
+  .compact:has([data-episode-workspace]) {
+    background: #1b1b24;
+    margin-inline: -8px;
+    padding: 10px;
+    color: #faf9ff;
+  }
+  .compact:has([data-episode-workspace]) h1 > span > span {
+    text-transform: uppercase;
+    font-size: .63rem;
+    background: #473960;
+    color: #ede6ff;
+  }
+  .compact:has([data-episode-workspace]) .navigation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-radius: 11px;
+    padding: 0;
+    background: #31313c;
+    backdrop-filter: none;
+  }
+  .compact:has([data-episode-workspace]) .navigation > span,
+  .compact:has([data-episode-workspace]) .navigation [role="combobox"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #faf9ff;
+    font-weight: 650;
+    font-size: .85rem;
+    padding: 4px;
+  }
+  .compact:has([data-episode-workspace]) .navigation > div { position: relative; }
+  .compact:has([data-episode-workspace]) .navigation [role="combobox"] {
+    background: linear-gradient(115deg,#8061b7,#745aa5);
+    border-radius: 10px;
+    min-height: 44px;
+    border: 0;
+  }
+  .compact:has([data-episode-workspace]) .navigation > div > svg + button span:last-child { display: none; }
+  .compact:has([data-episode-workspace]) .navigation > div > svg + button { padding-left: 24px; }
+  .compact:has([data-episode-workspace]) .navigation > div > svg {
+    display: block;
+    top: 50%;
+    left: calc(50% - 58px);
+    transform: translateY(-50%);
+    z-index: 1;
+  }
+  .compact [data-episode-workspace] > div:first-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  .compact [data-episode-workspace] > div:first-child > div { display: contents; }
+  .compact [data-episode-workspace] > div:first-child button { padding: 2px 4px; border: 0; text-align: left; }
+  .compact [data-editor-title] { grid-row: 2; grid-column: 1/-1; margin: 0 0 4px; font-size: 1.32rem; line-height: 1.22; }
+  .compact [data-editor-title] span { display: none; }
+  .compact [data-upload-panel] { background: #2b2b36; border-color: #464652; margin-bottom: 15px; border-radius: 9px; }
+  .compact [data-upload-panel] > summary { font-size: .88rem; font-weight: 650; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] {
+    background: linear-gradient(135deg,#272731,#20202a);
+    padding: 12px;
+    border: 1px solid #40404d;
+    border-radius: 12px;
+    box-shadow: 0 5px 16px #0002;
+  }
+  .compact [data-editor-heading] > div { flex-wrap: nowrap; gap: 4px; }
+  .compact [data-editor-heading] h2 { line-height: 1.2; font-size: clamp(.85rem,4vw,1.1rem); }
+  .compact [data-editor-heading] button { flex: none; font-size: .68rem; background: #353540; padding: 5px 7px; color: white; border-color: #52525e; }
+  .compact [data-editor-heading] button span { font-size: 1rem; vertical-align: middle; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] :is(input[type="text"], select, [data-manage]) {
+    border: 1px solid #51515e;
+    background-color: #343440;
+    border-radius: 7px;
+    min-height: 41px;
+    color: #f5f4fb;
+    font-weight: 600;
+    padding-inline: 8px;
+  }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] details {
+    padding: 0 10px;
+    border-radius: 7px;
+    border-color: #42424e;
+    background: #2b2b36;
+  }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] details[open] { padding-bottom: 10px; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] summary {
+    font-size: .83rem; padding-block: 11px; min-height: 41px; font-weight: 600; color: white;
+  }
+  .compact [data-episode-workspace] [data-manage] span { font-size: 1.1rem; vertical-align: middle; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] { border: 0; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] th { width: 27%; padding-left: 0; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] th label {
+    background: #343440; font-size: .8rem; min-height: 41px; padding: 11px 2px; font-weight: 600;
+  }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] td { padding-right: 0; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] td input[type="text"] {
+    background: #272731; font-size: .85rem; font-weight: 400;
+  }
+  .compact [data-save-bar] { padding: 4px 0; background: #23232d; border: 0; box-shadow: none; border-radius: 0; }
+  .compact [data-save-bar] button { min-width: 31%; background: #805bdc; min-height: 42px; font-size: .91rem; }
+  .compact [data-save-bar] p { color: #bcbcc9; font-size: .69rem; }
+}
