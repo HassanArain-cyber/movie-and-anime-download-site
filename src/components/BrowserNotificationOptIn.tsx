@@ -44,7 +44,7 @@ function saveSeen(items: number[]) {
   catch { /* Storage may be disabled. */ }
 }
 
-export default function BrowserNotificationOptIn() {
+export default function BrowserNotificationOptIn({onEnabled}: {onEnabled?: () => void}) {
   const { data } = useUpdates();
   const enabled = useSyncExternalStore(subscribe, enabledSnapshot, serverSnapshot);
   const [error, setError] = useState("");
@@ -130,7 +130,7 @@ export default function BrowserNotificationOptIn() {
           const result = await response.json().catch(() => ({})) as { error?: string };
           throw Error(result.error || "Could not save your push subscription.");
         }
-        setPushState("on");
+        setPushState("on"); onEnabled?.();
       }
     } catch (cause) {
       setPushError(cause instanceof Error ? cause.message : "Could not change background alerts.");
@@ -151,6 +151,7 @@ export default function BrowserNotificationOptIn() {
       if (permission !== "granted") { setError("Notification permission was not granted."); return; }
       saveSeen(data?.notifications.map((item) => item.id) ?? []);
       localStorage.setItem(PREF_KEY, "yes");
+      onEnabled?.();
       window.dispatchEvent(new Event(CHANGE_EVENT));
     } catch { setError("Unable to enable notifications in this browser."); }
     finally { setPending(false); }
@@ -186,7 +187,7 @@ export default function BrowserNotificationOptIn() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-white">Browser episode alerts</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">Optional · alerts for new Vault episodes while the site is open.</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">When Vault is open.</p>
         </div>
         <button type="button" aria-pressed={enabled} onClick={() => void toggle()} disabled={pending}
           className={`min-h-10 shrink-0 rounded-lg border px-3 text-xs font-bold transition disabled:opacity-50 ${enabled ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200" : "border-purple-400/35 bg-violet-600/20 text-purple-200 hover:bg-violet-600/35"}`}>
@@ -197,10 +198,10 @@ export default function BrowserNotificationOptIn() {
         <div className="min-w-0">
           <p className="text-xs font-semibold text-white">Background alerts</p>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
-            {pushState === "unavailable" ? "Available after server push setup." :
+            {pushState === "unavailable" ? "Currently unavailable." :
              pushState === "unsupported" ? "Not supported on this browser. Install the PWA if required." :
              pushState === "loading" ? "Checking availability…" :
-             "Optional · notifications may arrive while the app is closed."}
+             "When Vault is closed."}
           </p>
         </div>
         {(pushState === "on" || pushState === "off") &&

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import GenreChoices from "./GenreChoices";
+import { importedCategory, resolveCategory } from "@/lib/admin-taxonomy";
 import type { Category } from "@/lib/types";
 import ImageUploader from "./ImageUploader";
 import MediaWizard from "./MediaWizard";
@@ -47,6 +49,7 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
     setPosterUrl(candidate.posterUrl || "");
     setYear(candidate.year ? String(candidate.year) : "");
     setGenres(candidate.genres);
+    if (type === "anime") setCategoryId(importedCategory(candidate.genres, categories));
     setEpisodeCount(candidate.episodeCount ? String(candidate.episodeCount) : "");
     setExternalSource(candidate.externalSource);
     setExternalId(candidate.externalId);
@@ -70,7 +73,7 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
         title: title.trim(),
         description: description.trim(),
         year: year ? Number(year) : null,
-        categoryId: categoryId ? Number(categoryId) : null,
+        categoryId: await resolveCategory(categoryId),
         posterUrl,
         genres,
         episodeCount: type === "movie" || !episodeCount ? null : Number(episodeCount),
@@ -159,6 +162,7 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
         <div className="space-y-1">
           <label htmlFor="media-genres" className="text-xs font-medium text-neutral-400">Genres</label>
           <input id="media-genres" maxLength={500} value={genres} onChange={(event) => setGenres(event.target.value)} placeholder="Adventure, Fantasy" className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-sm text-white focus:border-violet-400" />
+          <GenreChoices value={genres} onChange={setGenres} />
         </div>
         {type !== "movie" && <div className="space-y-1">
           <label htmlFor="media-episode-count" className="text-xs font-medium text-neutral-400">Total episodes (if known)</label>
@@ -173,7 +177,7 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
             className="w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-neutral-700"
           >
             <option value="">— None —</option>
-            {categories.map((c) => (
+            {categoryId.startsWith("new:") && <option value={categoryId}>{categoryId.slice(4)}</option>}{categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>

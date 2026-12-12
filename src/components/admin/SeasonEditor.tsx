@@ -5,10 +5,10 @@ import type { SeasonWithEpisodes, EpisodeWithLinks } from "@/lib/types";
 import DownloadLinksEditor from "./DownloadLinksEditor";
 import BatchEpisodeUploader from "./BatchEpisodeUploader";
 
-interface Props { mediaId: number; seasons: SeasonWithEpisodes[]; onChange: () => void | Promise<void>; }
+interface Props { source: "link" | "file"; mediaId: number; seasons: SeasonWithEpisodes[]; onChange: () => void | Promise<void>; }
 const inputClass = "rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-neutral-700";
 
-export default function SeasonEditor({ mediaId, seasons, onChange }: Props) {
+export default function SeasonEditor({ source, mediaId, seasons, onChange }: Props) {
   const [seasonNumber, setSeasonNumber] = useState("");
   const [seasonName, setSeasonName] = useState("");
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
@@ -51,9 +51,9 @@ export default function SeasonEditor({ mediaId, seasons, onChange }: Props) {
             </div>
             {expandedSeason === season.id && (
               <div className="space-y-5 border-t border-neutral-800 bg-neutral-950 p-3">
-                <DownloadLinksEditor mediaId={mediaId} seasonId={season.id} links={season.downloadLinks || []} onChange={onChange} kind="archive" />
-                <BatchEpisodeUploader mediaId={mediaId} seasonId={season.id} episodes={season.episodes || []} onChange={onChange} />
-                <EpisodeEditor mediaId={mediaId} seasonId={season.id} episodes={season.episodes || []} onChange={onChange} />
+                <DownloadLinksEditor source={source} mediaId={mediaId} seasonId={season.id} links={season.downloadLinks || []} onChange={onChange} kind="archive" />
+                {source === "file" && <BatchEpisodeUploader mediaId={mediaId} seasonId={season.id} episodes={season.episodes || []} onChange={onChange} />}
+                <EpisodeEditor source={source} mediaId={mediaId} seasonId={season.id} episodes={season.episodes || []} onChange={onChange} />
               </div>
             )}
           </div>
@@ -74,7 +74,7 @@ export default function SeasonEditor({ mediaId, seasons, onChange }: Props) {
   );
 }
 
-function EpisodeEditor({ mediaId, seasonId, episodes, onChange }: { mediaId: number; seasonId: number; episodes: EpisodeWithLinks[]; onChange: () => void | Promise<void> }) {
+function EpisodeEditor({ source, mediaId, seasonId, episodes, onChange }: { source: "file" | "link"; mediaId: number; seasonId: number; episodes: EpisodeWithLinks[]; onChange: () => void | Promise<void> }) {
   const [epNumber, setEpNumber] = useState("");
   const [epTitle, setEpTitle] = useState("");
   const [epDuration, setEpDuration] = useState("");
@@ -152,7 +152,7 @@ function EpisodeEditor({ mediaId, seasonId, episodes, onChange }: { mediaId: num
               <button type="button" onClick={() => void deleteEpisode(ep.id)} className="min-h-9 rounded border border-red-900/40 px-2 py-0.5 text-xs text-red-400 hover:bg-red-900/20">Delete</button>
             </div>
             {expandedEp === ep.id && <div className="border-t border-neutral-800 bg-neutral-950 p-3">
-              <DownloadLinksEditor mediaId={mediaId} seasonId={seasonId} episodeId={ep.id} links={ep.downloadLinks || []} onChange={onChange} />
+              <DownloadLinksEditor source={source} mediaId={mediaId} seasonId={seasonId} episodeId={ep.id} links={ep.downloadLinks || []} onChange={onChange} />
             </div>}
           </div>
         ))}

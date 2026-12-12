@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
@@ -18,6 +19,14 @@ export async function POST(req: Request) {
   try {
     const body = await readJson(req);
     const name = text(body.name, "Name", 100, true)!;
+    if (body.ensure === true) {
+      const slug = slugify(name);
+      const [created] = await db.insert(categories).values({ name, slug }).onConflictDoNothing().returning();
+      if (created) return NextResponse.json(created, { status: 201 });
+      const [existing] = await db.select().from(categories).where(eq(categories.slug, slug)).limit(1);
+      if (existing) return NextResponse.json(existing);
+      return NextResponse.json({ error: "Category name is already in use." }, { status: 409 });
+    }
     const [cat] = await db.insert(categories).values({ name, slug: slugify(name) }).returning();
     return NextResponse.json(cat, { status: 201 });
   } catch (error) { return errorResponse(error); }

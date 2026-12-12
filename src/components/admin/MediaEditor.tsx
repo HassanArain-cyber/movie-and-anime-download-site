@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import EpisodeSourceSwitch, { type EpisodeSource } from "./EpisodeSourceSwitch";
 import MediaForm from "./MediaForm";
 import DownloadLinksEditor from "./DownloadLinksEditor";
 import SeasonEditor from "./SeasonEditor";
@@ -10,6 +11,8 @@ import type { Media, Category, MediaWithRelations } from "@/lib/types";
 interface Props { media: Media; categories: Category[]; onCancel: () => void; onUpdated: () => void | Promise<void>; onBusyChange?: (busy: boolean) => void; }
 
 export default function MediaEditor({ media, categories, onCancel, onUpdated, onBusyChange }: Props) {
+  const [source, setSource] = useState<EpisodeSource>("link");
+  const [fileOpened, setFileOpened] = useState(false);
   const [fullData, setFullData] = useState<MediaWithRelations | null>(null);
   const [showEditForm, setShowEditForm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -65,11 +68,28 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <button type="button" disabled={episodesBusy} onClick={onCancel} className="text-sm text-neutral-400 hover:text-white">← Back to media</button>
-          <h2 className="mt-1 break-words text-xl font-bold text-white">{fullData.title}<span className="ml-2 rounded-md bg-neutral-800 px-2 py-0.5 text-xs font-normal capitalize text-neutral-300">{fullData.type}</span></h2>
+          <h2 data-editor-title className="mt-1 break-words text-xl font-bold text-white">{fullData.title}<span className="ml-2 rounded-md bg-neutral-800 px-2 py-0.5 text-xs font-normal capitalize text-neutral-300">{fullData.type}</span></h2>
         </div>
         <button type="button" disabled={episodesBusy} onClick={() => setShowEditForm((value) => !value)} className="min-h-11 rounded-md border border-neutral-800 px-3 py-1.5 text-sm text-neutral-300 hover:text-white">{showEditForm ? "Close edit" : "Edit details"}</button>
       </div>
       {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
+
+      {showEditForm && <MediaForm categories={categories} editing={fullData} onCancel={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await onUpdated(); await load(); }} />}
+      {fullData.type === "movie" ? (
+        <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
+      ) : (
+        <div className="min-w-0 space-y-4">
+          <EpisodeSourceSwitch value={source} disabled={episodesBusy} onChange={value => {setSource(value); if (value === "file") setFileOpened(true);}} />
+          <div hidden={source !== "link"} className="space-y-3">
+
+            <details className="rounded-xl border border-neutral-800 p-3"><summary className="cursor-pointer py-2 text-sm text-purple-300">Edit individual links</summary>
+              <div data-testid={source === "link" ? "individual-episode-editor" : undefined}><SeasonEditor source="link" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>
+            </details>
+            <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
+          </div>
+          {fileOpened && <div hidden={source !== "file"} data-testid={source === "file" ? "individual-episode-editor" : undefined}><SeasonEditor source="file" mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div>}
+        </div>
+      )}
       <details className="rounded-lg border border-neutral-800 p-3"><summary className="min-h-10 cursor-pointer py-2 text-sm text-neutral-400">Advanced title settings</summary>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/50 p-3">
         <div><p className="text-sm font-medium text-white">Title comments</p><p className="text-xs text-neutral-500">Turn off new title and episode comments for this media item.</p></div>
@@ -80,16 +100,6 @@ export default function MediaEditor({ media, categories, onCancel, onUpdated, on
         {commentsError && <p role="alert" className="w-full text-sm text-red-400">{commentsError}</p>}
       </div>
       </details>
-      {showEditForm && <MediaForm categories={categories} editing={fullData} onCancel={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await onUpdated(); await load(); }} />}
-      {fullData.type === "movie" ? (
-        <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
-      ) : (
-        <div className="min-w-0 space-y-4">
-          <details className="min-w-0 rounded-xl border border-neutral-800 p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-purple-300">Upload files or edit one episode</summary><p className="mb-3 text-xs text-neutral-400">Choose a season and episode to upload a file or edit its downloads.</p><div data-testid="individual-episode-editor"><SeasonEditor mediaId={fullData.id} seasons={fullData.seasons || []} onChange={load} /></div></details>
-          <BulkEpisodeLinks initialMediaId={fullData.id} onChanged={load} onBusyChange={(value) => { setEpisodesBusy(value); onBusyChange?.(value); }} />
-
-        </div>
-      )}
       {fullData.type !== "movie" && (fullData.downloadLinks?.length || 0) > 0 && (
         <DownloadLinksEditor mediaId={fullData.id} links={fullData.downloadLinks || []} onChange={load} />
       )}

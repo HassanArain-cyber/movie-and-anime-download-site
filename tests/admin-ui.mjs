@@ -37,6 +37,7 @@ const server = createServer(async (req, res) => {
       return json({ url: copyWebsite });
     }
     if (url.pathname === "/api/auth/session") return json({ authed: true });
+    if (url.pathname === "/api/admin/genres") return json(["Action", "Fantasy"]);
     if (url.pathname === "/api/categories") return json([{ id: 1, name: "Action", slug: "action" }]);
     if (url.pathname === "/api/storage/status") return json({ configured: false, missing: ["test R2 configuration"], maxVideoBytes: 100000, maxImageBytes: 100000, partSizeBytes: 5242880, privateDownloads: true });
     if (url.pathname === "/api/admin/link-health") return json({
@@ -246,10 +247,11 @@ try {
     await page.getByRole("button", { name: "Create & Continue", exact: true }).click();
     await page.getByLabel("Link batch season", { exact: true }).waitFor();
     assert.equal(items.at(-1).seasons.length, 1);
+    if (type === "anime") assert.equal(items.at(-1).categoryId, 1, "Imported anime uses its matching category");
     assert.equal(items.at(-1).genres, "Action, Fantasy", "Metadata genres persisted");
     assert.equal(items.at(-1).episodeCount, 12, "Metadata episode total persisted");
     assert.equal(items.at(-1).externalSource, type === "anime" ? "anilist" : "tvmaze", "Provider identity persisted");
-    await page.getByText("Upload files or edit one episode", { exact: true }).click();
+    await page.getByText("Edit individual links", { exact: true }).click();
     await page.getByTestId("individual-episode-editor").getByRole("button", { name: /Season 1/ }).click();
     await page.getByText("Create a complete season", { exact: true }).waitFor();
     const individual = page.getByTestId("individual-episode-editor");
