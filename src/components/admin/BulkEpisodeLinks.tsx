@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { parseEpisodePaste } from "@/lib/episode-order";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { LINK_BEHAVIORS, QUALITIES, qualityDisplay, websiteHost } from "@/lib/media-links";
 import { episodeRange, qualityLinks, saveEpisodeQualityLink, validateEpisodeLink, type LinkResult } from "@/lib/episode-quality-batch";
 import type { LinkBehavior, Media, MediaWithRelations, VideoQuality } from "@/lib/types";
@@ -42,7 +43,7 @@ export default function BulkEpisodeLinks({ onBusyChange, initialMediaId, onChang
   const lock = useRef(false);
   const loadGeneration = useRef(0);
   const season = details?.seasons?.find((entry) => entry.id === Number(seasonId));
-  const episodes = [...(season?.episodes ?? [])].sort((a, b) => a.episodeNumber - b.episodeNumber);
+  const episodes = useMemo(() => [...(season?.episodes ?? [])].sort((a, b) => a.episodeNumber - b.episodeNumber), [season?.episodes]);
   const keyFor = (id: number) => `${id}:${quality}`;
 
   useEffect(() => {
@@ -154,6 +155,40 @@ export default function BulkEpisodeLinks({ onBusyChange, initialMediaId, onChang
     finally { setProgress(""); finish(); }
   };
 
+  const pasteBox = useRef<HTMLTextAreaElement>(null);
+  const [pasteStatus, setPasteStatus] = useState({ scope: "", message: "" });
+  const scope = seasonId + ":" + quality;
+  const pasteMessage = pasteStatus.scope === scope ? pasteStatus.message : "";
+  const setPasteMessage = (message: string) => setPasteStatus({ scope, message });
+
+  function fillRows(text: string) {
+    if (busy || !season) return;
+    try {
+      const rows = parseEpisodePaste(text, season.seasonNumber);
+      const byNumber = new Map(episodes.map(ep => [ep.episodeNumber, ep]));
+      const changes: Record<string, string> = {};
+      for (const [number, url] of rows) {
+        const ep = byNumber.get(number);
+        if (!ep) throw new Error("Create episode " + number + " first.");
+        const key = keyFor(ep.id);
+        if (qualityLinks(ep, quality).length || drafts[key]?.trim() || ["saved", "exists"].includes(results[key]?.state)) {
+          throw new Error("Episode " + number + " already has a link or draft for this quality.");
+        }
+        if (url.length > 8192 || validateEpisodeLink(url)) throw new Error("Check the link for episode " + number + ".");
+        changes[key] = url;
+      }
+      setDrafts(current => ({ ...current, ...changes }));
+      setResults(current => {
+        const next = { ...current };
+        for (const key of Object.keys(changes)) delete next[key];
+        return next;
+      });
+      setPasteMessage(rows.size + " matched. Review the rows, then Save All.");
+    } catch (reason) {
+      setPasteMessage(reason instanceof Error ? reason.message : "Check the pasted links.");
+    }
+  }
+
   const feedback = <>
     {progress && <p role="status" className="text-sm text-purple-200">{progress}</p>}
     {error && <p role="alert" className="break-words text-sm text-red-300">{error}</p>}
@@ -183,15 +218,25 @@ export default function BulkEpisodeLinks({ onBusyChange, initialMediaId, onChang
       <div className="space-y-2"><h3 className="text-sm font-semibold">Add download links</h3><div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] items-end gap-2"><label className="text-xs text-neutral-400">Quality<select aria-label="Batch link quality" value={quality} disabled={busy} onChange={(event) => { setQuality(event.target.value as VideoQuality); setError(""); setNotice(""); }} className={`${control} mt-1`}>{QUALITIES.map((value) => <option key={value} value={value}>{qualityDisplay(value)}</option>)}</select></label><label className="text-xs text-neutral-400">Link behavior<select aria-label="Batch link behavior" value={linkBehavior} disabled={busy} onChange={(event) => setLinkBehavior(event.target.value as LinkBehavior)} className={`${control} mt-1`}>{LINK_BEHAVIORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div></div>
         {linkBehavior === "copy" && <p className="text-xs text-neutral-400">Links saved now copy the download link{details?.copyWebsite ? `, then open ${websiteHost(details.copyWebsite)}` : ". Save a default website under Appearance to open one after copying"}. Saved links keep their own settings.</p>}
       <p className="text-xs text-neutral-400">{episodes.length} episodes · Blank rows are skipped. Saved links are protected.</p>
+      {!!episodes.length && <details key={scope} onToggle={event => { if (!event.currentTarget.open) setPasteMessage(""); }} className="rounded-lg border border-neutral-700 px-3">
+        <summary className="cursor-pointer py-3 text-sm font-semibold">Paste numbered links</summary>
+        <p className="mb-2 text-xs text-neutral-300">One per line. Include the episode number even if links are out of order.</p>
+        <textarea ref={pasteBox} aria-label="Numbered episode links" rows={3} maxLength={250000} disabled={busy}
+          placeholder={"Ep 2 https://…\nEp 1 https://…"} className={control}
+          onChange={() => setPasteMessage("")} />
+        <button type="button" disabled={busy} className="my-2 min-h-10 rounded-lg bg-violet-700 px-4 text-sm"
+          onClick={() => fillRows(pasteBox.current?.value ?? "")}>Match episodes</button>
+        {pasteMessage && <p role="status" className="pb-3 text-xs text-purple-200">{pasteMessage}</p>}
+      </details>}
       {!!episodes.length && <button type="button" aria-expanded={manage} onClick={() => setManage(!manage)} className="min-h-11 w-full rounded-lg border border-neutral-700 bg-[#302f39] px-3 text-sm">{manage ? "Close episode management" : "Manage or delete episodes"}</button>}
       {manage && !!episodes.length && <div className="space-y-2 rounded-lg border border-neutral-800 p-2"><div className="flex flex-wrap items-center gap-2"><label className="flex min-h-10 items-center gap-2 text-xs"><input type="checkbox" aria-label="Select all episodes" checked={episodes.length > 0 && episodes.every((episode) => selectedIds.includes(episode.id))} disabled={busy} onChange={(event) => setSelectedIds(event.target.checked ? episodes.map((episode) => episode.id) : [])} />{selectedIds.length} selected</label><button type="button" disabled={busy || !selectedIds.length || selectedIds.length > 500} onClick={() => void deleteEpisodes(selectedIds)} className="min-h-10 rounded-md border border-red-900/60 px-2 text-xs text-red-300 disabled:opacity-40">Delete selected</button><button type="button" disabled={busy} onClick={() => void deleteEpisodes(null)} className="min-h-10 rounded-md px-2 text-xs text-red-300 disabled:opacity-40">Delete All Episodes</button></div><details><summary className="min-h-9 cursor-pointer py-2 text-xs text-neutral-400">Select episode range to delete</summary><div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2"><label className="text-xs text-neutral-400">From<input aria-label="Delete range start" type="number" min={1} value={deleteStart} onChange={(event) => setDeleteStart(event.target.value)} className={control} /></label><label className="text-xs text-neutral-400">To<input aria-label="Delete range end" type="number" min={1} value={deleteEnd} onChange={(event) => setDeleteEnd(event.target.value)} className={control} /></label><button type="button" disabled={busy} onClick={() => { try { const range = episodeRange(deleteStart, deleteEnd); setSelectedIds(episodes.filter((episode) => episode.episodeNumber >= range.start && episode.episodeNumber < range.start + range.count).map((episode) => episode.id)); } catch (reason) { setOperation("links"); setError(String(reason)); } }} className="min-h-10 rounded-md border border-neutral-700 px-2 text-xs">Select range</button></div></details></div>}
-      <div className="max-h-[60vh] overflow-y-auto overscroll-contain rounded-xl border border-neutral-800" aria-label="Episode link rows">
+      <div className="max-h-[60svh] overflow-y-auto scroll-pt-14 rounded-xl border border-neutral-800" aria-label="Episode link rows">
         {!episodes.length ? <p className="p-3 text-sm text-neutral-400">Select or create a season, then enter a range above to generate episodes.</p> : <table className="w-full table-fixed text-left text-xs"><thead className="sticky top-0 z-10 bg-neutral-900 text-neutral-400"><tr><th className="w-24 px-2 py-3">Episode</th><th className="px-2 py-3">{qualityDisplay(quality)} download link</th></tr></thead><tbody>
         {episodes.map((episode) => {
           const key = keyFor(episode.id), existing = qualityLinks(episode, quality), result = results[key];
           return <tr key={episode.id} data-testid="quality-link-row" className="border-t border-neutral-800/60 align-top">
             <th className="px-2 py-3 font-medium">{manage && <input type="checkbox" className="mr-1" aria-label={`Select episode ${episode.episodeNumber}`} checked={selectedIds.includes(episode.id)} disabled={busy} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, episode.id] : current.filter((id) => id !== episode.id))} />}<label htmlFor={`quality-link-${episode.id}`}>Episode {episode.episodeNumber}</label>{manage && <button type="button" aria-label={`Delete episode ${episode.episodeNumber}`} disabled={busy} onClick={() => void deleteEpisodes([episode.id])} className="mt-1 block min-h-9 px-1 text-[11px] font-normal text-red-300 disabled:opacity-40">Delete</button>}</th>
-            <td className="min-w-0 p-2"><input id={`quality-link-${episode.id}`} aria-label={`Link for episode ${episode.episodeNumber}`} type="text" value={drafts[key] ?? existing[0]?.url ?? ""} disabled={busy || existing.length > 0 || result?.state === "saved"} placeholder="Paste link" onChange={(event) => { setDrafts((current) => ({ ...current, [key]: event.target.value })); setResults((current) => { const next = { ...current }; delete next[key]; return next; }); }} className={control} />
+            <td className="min-w-0 p-2"><input id={`quality-link-${episode.id}`} aria-label={`Link for episode ${episode.episodeNumber}`} type="text" value={drafts[key] ?? existing[0]?.url ?? ""} disabled={busy || existing.length > 0 || result?.state === "saved"} placeholder="Paste link" onPaste={event => { const text = event.clipboardData.getData("text").trim(); if (/[\r\n]/.test(text)) { event.preventDefault(); const box = pasteBox.current; if (box) { box.closest("details")?.setAttribute("open", ""); box.value = text.slice(0, 250000); box.focus(); fillRows(text); } } }} onChange={(event) => { setDrafts((current) => ({ ...current, [key]: event.target.value })); setResults((current) => { const next = { ...current }; delete next[key]; return next; }); }} className={control} />
             <p role="status" className={`break-words pt-1 text-[11px] ${result?.state === "error" ? "text-red-300" : result?.state === "saved" || existing.length ? "text-emerald-300" : "text-neutral-500"}`}>{result?.message ?? (existing.length ? "Already saved for this quality" : drafts[key]?.trim() ? "Pending · ready to save" : "")}</p>
             {!!episode.downloadLinks.length && <p className="pt-0.5 text-[10px] text-neutral-500">Saved qualities: {[...new Set(episode.downloadLinks.map((link) => link.quality || "unspecified"))].join(", ")}</p>}</td>
           </tr>;
