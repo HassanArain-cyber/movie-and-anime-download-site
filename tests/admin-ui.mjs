@@ -204,13 +204,14 @@ try {
   };
   const create = async (type, title) => {
     await page.getByRole("button", { name: "+ Add media", exact: true }).click();
-    await page.getByLabel("Type", { exact: true }).selectOption(type);
+    await page.getByLabel("Type", { exact: true }).selectOption("movie");
     await page.getByLabel("Title", { exact: true }).fill(title);
     await page.getByLabel("Year", { exact: true }).fill("2026");
     if (type === "anime" || type === "series") {
       await page.getByLabel("Search title to auto-fill").fill(title);
-      await page.getByRole("button", { name: "Search", exact: true }).click();
-      await page.getByRole("button", { name: "Use " + title + " details" }).click();
+      const label = type === "anime" ? "Anime" : "Series";
+      await page.getByRole("button", { name: "Use " + title + " details (" + label + ")", exact: true }).click();
+      assert.equal(await page.getByLabel("Type", { exact: true }).inputValue(), type, "Suggestion sets type from Movie");
       assert.equal(await page.getByLabel("Total episodes (if known)").inputValue(), "12", "Episode count auto-filled");
       assert.equal(await page.getByLabel("Genres (comma separated)").inputValue(), "Action, Fantasy", "Genres auto-filled");
       assert.equal(await page.getByText("Synopsis / description · imported").count(), 1);
