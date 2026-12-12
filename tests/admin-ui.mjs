@@ -22,6 +22,7 @@ let binItems = [
   ...Array.from({ length: 4 }, (_, i) => ({ kind: "episode", id: 23001 + i, mediaId: 300, mediaTitle: "Another Anime", seasonId: 301, seasonNumber: 1, episodeNumber: i + 1, title: `Another Anime · Season 1 · Episode ${i + 1}`, type: "anime", parentDeleted: true })),
   ...Array.from({ length: 3 }, (_, i) => ({ kind: "episode", id: 24001 + i, mediaId: 400, mediaTitle: "Blocked series", seasonId: 401, seasonNumber: 1, episodeNumber: i + 1, title: `Blocked series · Season 1 · Episode ${i + 1}`, type: "series", parentDeleted: true })),
 ].map((item) => ({ ...item, deletedAt: "2026-11-07T00:00:00Z" }));
+let importSearchCount = 0;
 const items = [], writes = [], unexpected = [], external = [], errors = [];
 let copyWebsite = null;
 const server = createServer(async (req, res) => {
@@ -66,6 +67,7 @@ const server = createServer(async (req, res) => {
       const type = url.searchParams.get("type"), query = url.searchParams.get("q");
       if (type === "series" && url.searchParams.get("details") === "888") return json({ episodeCount: 12 });
       if (!["anime", "movie", "series"].includes(type) || !query) return json({ error: "Invalid query" }, 400);
+      importSearchCount++;
       return json({ results: [{
         title: query, description: "Auto imported synopsis", posterUrl: null,
         year: 2026, genres: "Action, Fantasy", episodeCount: type === "movie" ? null : 12,
@@ -204,13 +206,22 @@ try {
   };
   const create = async (type, title) => {
     await page.getByRole("button", { name: "+ Add media", exact: true }).click();
-    await page.getByLabel("Type", { exact: true }).selectOption(type);
+    await page.getByLabel("Type", { exact: true }).selectOption("movie");
     await page.getByLabel("Title", { exact: true }).fill(title);
     await page.getByLabel("Year", { exact: true }).fill("2026");
     if (type === "anime" || type === "series") {
       await page.getByLabel("Search title to auto-fill").fill(title);
-      await page.getByRole("button", { name: "Search", exact: true }).click();
-      await page.getByRole("button", { name: "Use " + title + " details" }).click();
+      const label = type === "anime" ? "Anime" : "Series";
+      await page.getByRole("button", { name: "Use " + title + " details (Series)", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Search", exact: true }).waitFor();
+      const lookups = importSearchCount;
+      assert.ok(lookups >= 3);
+      await page.getByLabel("Search title to auto-fill").fill("");
+      await page.getByLabel("Search title to auto-fill").fill(title);
+      await page.getByRole("button", { name: "Use " + title + " details (Series)", exact: true }).waitFor();
+      assert.equal(importSearchCount, lookups, "Repeated searches reuse results in the current form");
+      await page.getByRole("button", { name: "Use " + title + " details (" + label + ")", exact: true }).click();
+      assert.equal(await page.getByLabel("Type", { exact: true }).inputValue(), type, "Suggestion sets type from Movie");
       assert.equal(await page.getByLabel("Total episodes (if known)").inputValue(), "12", "Episode count auto-filled");
       assert.equal(await page.getByLabel("Genres (comma separated)").inputValue(), "Action, Fantasy", "Genres auto-filled");
       assert.equal(await page.getByText("Synopsis / description · imported").count(), 1);

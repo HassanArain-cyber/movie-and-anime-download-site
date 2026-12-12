@@ -51,8 +51,8 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
     setGenres(candidate.genres);
     if (type === "anime") setCategoryId(importedCategory(candidate.genres, categories));
     setEpisodeCount(candidate.episodeCount ? String(candidate.episodeCount) : "");
-    setExternalSource(candidate.externalSource);
-    setExternalId(candidate.externalId);
+    setExternalSource(candidate.externalSource === "itunes" ? "" : candidate.externalSource);
+    setExternalId(candidate.externalSource === "itunes" ? "" : candidate.externalId);
     setImportNotice("Imported " + candidate.externalSource + " details. Review them below before saving.");
   };
   const [loading, setLoading] = useState(false);
@@ -115,7 +115,7 @@ function DetailsForm({ categories, editing, onCancel, onSaved }: Props) {
         </button>
       </div>
 
-      <MediaImportSearch type={type as MediaType} initialQuery={title} onSelect={useImport} disabled={loading} />
+      <MediaImportSearch locked type={type as MediaType} initialQuery={title} onSelect={useImport} disabled={loading} />
       {importNotice && <p role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-200">{importNotice}</p>}
       <div className="grid gap-4 rounded-lg border border-neutral-800 bg-neutral-900 p-4 md:grid-cols-2">
         <div className="space-y-1">

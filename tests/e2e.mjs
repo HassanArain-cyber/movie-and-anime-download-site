@@ -1261,7 +1261,12 @@ await page.getByText("Telegram", { exact: true }).waitFor();
 // Upload a real file through the admin UI to the local S3-compatible mock.
 await page.getByRole("button",{name:"Direct file",exact:true}).click();
 await individualEditor.getByText("Episode 1", { exact: true }).click();
-await episodeForm.locator('input[type="file"]').setInputFiles({ name: "browser-episode-1080p.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2048, 9) });
+// Click through the enabled UI so storage readiness is checked before the file is selected.
+const [episodePicker] = await Promise.all([
+  page.waitForEvent("filechooser"),
+  episodeForm.getByRole("button", { name: /Upload video to R2/ }).click(),
+]);
+await episodePicker.setFiles({ name: "browser-episode-1080p.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2048, 9) });
 await page.getByText(/Uploaded and verified in R2/).waitFor();
 await episodeForm.getByRole("button", { name: "Add link", exact: true }).click();
 await page.getByText("Cloudflare R2", { exact: true }).first().waitFor();
