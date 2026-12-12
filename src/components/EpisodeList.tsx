@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PosterImage from "./PosterImage";
 import styles from "./EpisodeGrid.module.css";
 import type { CSSProperties } from "react";
@@ -42,6 +42,7 @@ function choiceLabel(choice: BulkQualityChoice): string {
 
 export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, copyWebsite, mediaTitle, mediaSlug, mediaType, posterUrl, totalEpisodes }: { artwork: Record<number, string | undefined>; seasonNumber: number; episodes: EpisodeWithLinks[]; mediaId: number; copyWebsite?: string | null; mediaTitle?: string; mediaSlug?: string; mediaType?: "anime" | "series"; posterUrl?: string | null; totalEpisodes?: number }) {
   const [openId, setOpenId] = useState<number | null>(null);
+  const [jumpValue, setJumpValue] = useState("");
   const [jumpError, setJumpError] = useState("");
   const watched = useWatchedEpisodeIds(mediaId);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
@@ -64,7 +65,31 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
     return () => { clearTimeout(timer); window.removeEventListener("hashchange", syncHash); };
   }, [episodes]);
 
+  const ordered = useMemo(
+    () => [...(episodes ?? [])].sort((a, b) => a.episodeNumber - b.episodeNumber),
+    [episodes],
+  );
+
   if (!episodes?.length) return <p className="rounded-md bg-neutral-900 p-4 text-sm text-neutral-500 ring-1 ring-neutral-800">No episodes added to this season.</p>;
+
+  const lastEpisode = ordered[ordered.length - 1];
+  const stepStyle = "min-h-10 w-9 text-base hover:bg-neutral-800 focus-visible:outline-offset-[-3px]";
+  function stepEpisode(direction: 1 | -1) {
+    const current = jumpValue ? Number(jumpValue) : episodes.find((ep) => ep.id === openId)?.episodeNumber;
+    let target = ordered[0];
+    if (current != null) {
+      if (direction === 1) {
+        target = ordered.find(ep => ep.episodeNumber > current) ?? lastEpisode;
+      } else {
+        for (const ep of ordered) {
+          if (ep.episodeNumber >= current) break;
+          target = ep;
+        }
+      }
+    }
+    setJumpValue(String(target.episodeNumber));
+    setJumpError("");
+  }
 
   const watchedCount = episodes.filter((episode) => watched.has(episode.id)).length;
   const next = episodes.find((episode) => !watched.has(episode.id));
@@ -174,18 +199,41 @@ export default function EpisodeList({ artwork, seasonNumber, episodes, mediaId, 
         <progress className="block h-2 w-full accent-violet-500" aria-label="Watched episodes" value={watchedCount} max={episodes.length} />
         {next ? <button type="button" onClick={() => openEpisode(next)} className="min-h-11 w-full rounded-lg bg-violet-700 px-4 font-semibold text-white">{watchedCount ? "Continue" : "Start"} · Episode {next.episodeNumber}</button> : <p className="text-sm text-purple-200">Season complete ✓</p>}
       </section>
-      {episodes.length > 1 && <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
-        event.preventDefault();
-        const number = Number(new FormData(event.currentTarget).get("episode"));
-        const episode = episodes.find((entry) => entry.episodeNumber === number);
-        if (!episode) { setJumpError("That episode is not listed in this season."); return; }
-        setJumpError("");
-        openEpisode(episode);
-      }}>
-        <label className="text-sm text-neutral-300">Jump to episode <input name="episode" type="number" min="1" required onChange={() => setJumpError("")} className="ml-1 w-20 rounded border border-neutral-700 bg-neutral-950 px-2 py-2" /></label>
-        <button className="rounded border border-violet-500/40 px-3 py-2 text-sm text-purple-200">Go</button>
-        {jumpError && <span role="alert" className="text-xs text-amber-200">{jumpError}</span>}
-      </form>}
+      {episodes.length > 1 && (
+        <form className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-neutral-950/90 p-2 text-xs font-semibold text-white"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const episode = episodes.find((entry) => entry.episodeNumber === Number(jumpValue));
+            if (!episode) {
+              setJumpError("That episode is not listed in this season.");
+              return;
+            }
+            setJumpError("");
+            openEpisode(episode);
+          }}>
+          <span aria-hidden="true" className="hidden text-[11px] font-bold uppercase tracking-wide text-neutral-400 min-[390px]:inline">Jump:</span>
+          <div className="flex items-stretch overflow-hidden rounded-lg border border-white/15 bg-neutral-900">
+            <button type="button" aria-label="Previous episode number" className={stepStyle}
+              onClick={() => stepEpisode(-1)}>−</button>
+            <input aria-label="Jump to episode" name="episode" type="number" inputMode="numeric" min="1" required
+              placeholder="Ep #" value={jumpValue}
+              onChange={(event) => { setJumpValue(event.target.value); setJumpError(""); }}
+              className="w-14 min-w-0 appearance-none border-x border-white/10 bg-neutral-950 text-center text-sm tabular-nums placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-violet-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+            <button type="button" aria-label="Next episode number" className={stepStyle}
+              onClick={() => stepEpisode(1)}>+</button>
+            <button type="submit" className="min-h-10 bg-red-600 px-3 font-bold hover:bg-red-500 focus-visible:outline-offset-[-3px]">Go</button>
+          </div>
+          <button type="button" className="min-h-10 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-900 px-2 hover:bg-neutral-800"
+            onClick={() => {
+              setJumpValue(String(lastEpisode.episodeNumber));
+              setJumpError("");
+              openEpisode(lastEpisode);
+            }}>
+            <span aria-hidden="true">↓ </span>Last Ep ({lastEpisode.episodeNumber})
+          </button>
+          {jumpError && <span role="alert" className="w-full text-xs text-amber-200">{jumpError}</span>}
+        </form>
+      )}
       <div className={styles.grid}>
         {episodes.map((ep, index) => {
           const open = openId === ep.id;
