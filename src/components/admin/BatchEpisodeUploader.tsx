@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CompletedUpload, EpisodeWithLinks, VideoQuality } from "@/lib/types";
 import { QUALITIES, qualityDisplay } from "@/lib/media-links";
+import { episodeTag } from "@/lib/episode-order";
 import { uploadToR2 } from "@/lib/upload-client";
 
 type Row = {
@@ -17,12 +18,12 @@ type Row = {
   completed?: CompletedUpload;
 };
 
-function guessEpisode(name: string): string {
-  const match = /(?:S\d{1,2}E|E|EP[ ._-]?)(\d{1,4})/i.exec(name) || /(?:^|[ ._-])(\d{1,4})(?:[ ._-]|$)/.exec(name.replace(/\.[^.]+$/, ""));
-  return match ? String(Number(match[1])) : "";
+function guessEpisode(name: string, season: number): string {
+  const tag = episodeTag(name.replace(/\.[^.]+$/, ""));
+  return tag && (tag.season === null || tag.season === season) ? String(tag.episode) : "";
 }
 
-export default function BatchEpisodeUploader({ mediaId, seasonId, episodes, onChange }: { mediaId: number; seasonId: number; episodes: EpisodeWithLinks[]; onChange: () => void | Promise<void> }) {
+export default function BatchEpisodeUploader({ mediaId, seasonId, seasonNumber, episodes, onChange }: { mediaId: number; seasonId: number; seasonNumber: number; episodes: EpisodeWithLinks[]; onChange: () => void | Promise<void> }) {
   const [quality, setQuality] = useState<VideoQuality>("1080p");
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -33,8 +34,9 @@ export default function BatchEpisodeUploader({ mediaId, seasonId, episodes, onCh
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
   const addFiles = (files: FileList) => {
-    const next = Array.from(files).map((file) => ({ id: crypto.randomUUID(), file, episodeNumber: guessEpisode(file.name), quality, status: "pending" as const, progress: 0 }));
-    setRows((current) => [...current, ...next]); setMessage("");
+    const next = Array.from(files).map((file) => ({ id: crypto.randomUUID(), file, episodeNumber: guessEpisode(file.name, seasonNumber), quality, status: "pending" as const, progress: 0 }));
+    setRows(current => [...current, ...next].sort((a, b) => (Number(a.episodeNumber) || Infinity) - (Number(b.episodeNumber) || Infinity)));
+    setMessage(next.some(row => !row.episodeNumber) ? "Check blank episode numbers. The season differs or the file name is unclear." : "");
   };
   const update = (id: string, patch: Partial<Row>) => setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
 
@@ -48,7 +50,7 @@ export default function BatchEpisodeUploader({ mediaId, seasonId, episodes, onCh
     if (numbers.some((number) => !episodes.some((episode) => episode.episodeNumber === number))) { setMessage("Create the matching episode rows first, then upload the batch."); return; }
     const controller = new AbortController(); abortRef.current = controller; setBusy(true);
     let done = 0;
-    for (const row of rows.filter((item) => item.status !== "done")) {
+    for (const row of pendingRows.sort((a, b) => Number(a.episodeNumber) - Number(b.episodeNumber))) {
       if (controller.signal.aborted) break;
       const episode = episodes.find((item) => item.episodeNumber === Number(row.episodeNumber))!;
       try {
@@ -87,7 +89,7 @@ export default function BatchEpisodeUploader({ mediaId, seasonId, episodes, onCh
           {QUALITIES.map((value) => <option key={value} value={value}>{qualityDisplay(value)}</option>)}
         </select></label>
       </div>
-      <p className="text-xs text-neutral-500">Choose multiple files. Episode numbers are guessed from names like S01E03 or 03.mp4; correct the episode and quality on each row. The same episode can be uploaded at multiple qualities in one batch.</p>
+      <p className="text-xs text-neutral-500">Check the episode and quality before uploading. </p>
       <input ref={fileRef} type="file" multiple accept=".mp4,.webm,.mkv,.mov,.avi,.m4v" hidden onChange={(event) => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-md border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200">Choose files</button>
