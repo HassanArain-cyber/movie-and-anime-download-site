@@ -24,6 +24,7 @@ export default function MediaImportSearch({ type, locked, initialQuery, onSelect
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const recent = useRef(new Map<string, { expires: number; items: ImportChoice[] }>());
   const request = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancel = () => {
@@ -69,14 +70,24 @@ export default function MediaImportSearch({ type, locked, initialQuery, onSelect
     let failures = 0;
     await Promise.all(sources.map(async (mediaType, index) => {
       try {
-        const response = await fetch("/api/admin/media-import?" + new URLSearchParams({ type: mediaType, q: term }), {
-          signal, cache: "no-store",
-        });
-        if (!response.ok) throw new Error();
-        const body = await response.json() as { results: ImportChoice[]; configured?: boolean };
-        if (signal.aborted) return;
-        if (body.configured === false) { failures++; return; }
-        matches[index] = body.results.map(item => ({ ...item, mediaType }));
+        const key = new URLSearchParams({ type: mediaType, q: term }).toString();
+        const cache = recent.current;
+        const hit = cache.get(key);
+        if (hit && hit.expires > Date.now()) {
+          matches[index] = hit.items;
+        } else {
+          const response = await fetch("/api/admin/media-import?" + key, { signal, cache: "no-store" });
+          if (!response.ok) throw new Error();
+          const body = await response.json() as { results: ImportChoice[]; configured?: boolean };
+          if (signal.aborted) return;
+          if (body.configured === false) { failures++; return; }
+          matches[index] = body.results.map(item => ({ ...item, mediaType }));
+          if (matches[index].length) {
+            cache.delete(key);
+            cache.set(key, { expires: Date.now() + 60_000, items: matches[index] });
+            if (cache.size > 12) cache.delete(cache.keys().next().value!);
+          }
+        }
         // Interleave providers so the first match from each is visible on mobile.
         const rows = Array.from({ length: Math.max(...matches.map(list => list.length)) },
           (_, i) => matches.flatMap(list => list.slice(i, i + 1))).flat();
