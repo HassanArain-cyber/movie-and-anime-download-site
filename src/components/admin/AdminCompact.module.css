@@ -94,3 +94,61 @@
   .compact [data-testid="quality-link-row"] :is(td, th) { padding: .25rem; }
   .compact [data-testid="quality-link-row"] [role="status"]:empty { display: none; }
 }
+
+.compact [data-season-tools] {
+  background: #22222c;
+  border: 1px solid #40404e;
+  border-radius: 14px;
+  padding: 12px;
+}
+.compact [data-season-tools] :is(form, [aria-expanded], input, select, button),
+.compact [aria-label="Episode link rows"] input {
+  min-width: 0;
+  scroll-margin-block: 10rem 6rem;
+}
+.compact [data-season-tools] [aria-expanded] { min-height: 44px; overflow-wrap: anywhere; }
+.compact [data-season-tools] form { background: #262631; border-color: #41414d; }
+.compact [data-season-tools] :is(input:not([type="checkbox"]), select) {
+  max-width: 100%;
+  background: #31313e;
+  border-color: #505060;
+}
+.compact [data-season-tools] button:is([type="submit"], :global(.bg-red-600)) {
+  background: #7452ce;
+  min-height: 42px;
+}
+.compact [data-task], .compact details:has(> [data-testid="individual-episode-editor"]) {
+  background: #2b2b36;
+  border: 1px solid #41414d;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.compact [data-task] > summary, .compact details:has(> [data-testid="individual-episode-editor"]) > summary {
+  cursor: pointer;
+  padding-block: 13px;
+  color: #faf9ff;
+  font-weight: 600;
+  min-height: 44px;
+}
+.compact [data-task][open] { padding-bottom: 10px; }
+.compact [data-season-tools] > div > div > div:first-child { background: #30303c; }
+.compact [data-season-tools] :global(.text-neutral-500) { color: #b8b6c8; }
+@media (max-width: 480px) {
+  .compact [data-season-tools] { padding: 8px; }
+  .compact [data-season-tools] :is(form, [data-task]) { padding-inline: 8px; }
+  .compact [data-season-tools] form > label { min-width: 0; max-width: 100%; }
+  .compact [data-season-tools] form > label > input:not([type="checkbox"]) { width: 100%; }
+  .compact [aria-label="Episode link rows"] { max-height: none; overflow: visible; }
+  .compact [aria-label="Episode link rows"] thead { position: static; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compact [data-task][open] > :not(summary), .compact [data-season-tools] [aria-expanded="true"] {
+    animation: revealTask 160ms ease-out;
+  }
+  .compact [data-season-tools] button { transition: background-color 150ms, transform 150ms; }
+  .compact [data-season-tools] button:active { transform: scale(.98); }
+}
+@keyframes revealTask {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
