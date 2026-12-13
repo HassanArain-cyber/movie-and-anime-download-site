@@ -1233,6 +1233,7 @@ await page.getByLabel("Title", { exact: true }).fill(`Browser Anime ${run}`);
 await page.getByRole("button", { name: "Next", exact: true }).click();
 await page.getByLabel("First season #", { exact: true }).fill("1");
 await page.getByRole("button", { name: "Create & Continue" }).click();
+await page.getByText("Upload files or edit one episode", { exact: true }).click();
 await page.getByRole("button", {name:"Direct file", exact:true}).click();
 const individualEditor = page.getByTestId("individual-episode-editor");
 await individualEditor.getByRole("button", { name: /Season 1/ }).click();
@@ -1251,7 +1252,7 @@ await page.getByText("S01E01-720p.mp4").locator("..").locator("select").selectOp
 await page.getByRole("button", { name: "Upload / retry batch" }).click();
 await page.getByText("2 files uploaded and attached. Failed rows can be retried without re-uploading completed files.").waitFor({ timeout: 60000 });
 await page.getByRole("group", {name:"Episode source"}).getByRole("button",{name:"Link",exact:true}).click();
-await page.getByText("Edit individual links",{exact:true}).click();
+
 await individualEditor.getByRole("button",{name:/Season 1/}).click();
 await individualEditor.getByText("Episode 1", { exact: true }).click();
 const episodeForm = page.getByRole("form", { name: "Download link form episode" });
@@ -1261,7 +1262,12 @@ await page.getByText("Telegram", { exact: true }).waitFor();
 // Upload a real file through the admin UI to the local S3-compatible mock.
 await page.getByRole("button",{name:"Direct file",exact:true}).click();
 await individualEditor.getByText("Episode 1", { exact: true }).click();
-await episodeForm.locator('input[type="file"]').setInputFiles({ name: "browser-episode-1080p.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2048, 9) });
+// Click through the enabled UI so storage readiness is checked before the file is selected.
+const [episodePicker] = await Promise.all([
+  page.waitForEvent("filechooser"),
+  episodeForm.getByRole("button", { name: /Upload video to R2/ }).click(),
+]);
+await episodePicker.setFiles({ name: "browser-episode-1080p.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2048, 9) });
 await page.getByText(/Uploaded and verified in R2/).waitFor();
 await episodeForm.getByRole("button", { name: "Add link", exact: true }).click();
 await page.getByText("Cloudflare R2", { exact: true }).first().waitFor();

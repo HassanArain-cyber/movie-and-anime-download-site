@@ -1,5 +1,7 @@
 "use client";
 
+import { orderLinks } from "@/lib/episode-order";
+
 import { useId, useRef, useState } from "react";
 import DownloadButton from "@/components/DownloadButton";
 import { QUALITY_ORDER, formatBytes, getLinkHref, getLinkProvider, getProviderLabel, getQuality, qualityDisplay, isAudioOnlyDownload } from "@/lib/media-links";
@@ -53,9 +55,11 @@ export default function DownloadOptions({ links, copyWebsite, reportContext }: {
   const activeKind = selectedKind === "audio" && audioLinks.length ? "audio" : videoLinks.length ? "video" : "audio";
   const shownLinks = activeKind === "audio" ? audioLinks : videoLinks;
   const groups = new Map<GroupKey, DownloadLink[]>();
-  for (const link of shownLinks) {
+  for (const link of orderLinks(shownLinks)) {
     const key = getQuality(link) || "unspecified";
-    groups.set(key, [...(groups.get(key) || []), link]);
+    const group = groups.get(key);
+    if (group) group.push(link);
+    else groups.set(key, [link]);
   }
   const available = GROUP_ORDER.filter((key) => groups.has(key));
   if (!available.length) return null;

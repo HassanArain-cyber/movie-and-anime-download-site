@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const comments = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, parentId: i ? i : null, body: `Nested comment ${i + 1}`, mediaId: 1, episodeId: null, createdAt: "2026-11-06T00:00:00Z", likeCount: 1, likedByMe: false, isSpoiler: false }));
 const allowed = new Map([
+  ["@/lib/episode-order", "src/lib/episode-order.ts"],
   ["@/components/DownloadButton", "src/components/DownloadButton.tsx"],
   ["@/components/DownloadOptions", "src/components/DownloadOptions.tsx"],
   ["@/components/CommentSection", "src/components/CommentSection.tsx"],

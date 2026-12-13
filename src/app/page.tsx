@@ -1,4 +1,5 @@
 import { activeContent, animeMovieFlag } from "@/lib/content-state";
+import type { MediaType } from "@/lib/types";
 import type { Metadata } from "next";
 import { SITE_ORIGIN } from "@/lib/seo";
 import Link from "next/link";
@@ -53,35 +54,24 @@ export default async function Home({ searchParams }: HomeProps) {
   const requestedYear = sp.year && /^\d{4}$/.test(sp.year) ? Number(sp.year) : undefined;
   const yearFilter = requestedYear && years.includes(requestedYear) ? requestedYear : undefined;
 
-  // Build conditions for the unfiltered / category browse view. Search uses the
-  // same ranked title/alias/episode matcher as the live suggestion endpoint.
-  const conditions: any[] = [await activeContent("media", media.id)];
-  if (typeFilter === "movie") conditions.push(sql`NOT (${await animeMovieFlag(media.id)})`);
-  if (typeFilter) conditions.push(eq(media.type, typeFilter));
   const resolvedCategory = categorySlug ? cats.find((category) => category.slug === categorySlug) : undefined;
-  if (resolvedCategory) conditions.push(eq(media.categoryId, resolvedCategory.id));
-  if (yearFilter) conditions.push(eq(media.year, yearFilter));
+  const hasBrowseFilters = Boolean(q || typeFilter || categorySlug || yearFilter || explicitSort);
 
-  let items: any[] = [];
-  if (q) {
-    items = await searchMedia(q, {
-      type: typeFilter,
-      categorySlug: resolvedCategory?.slug,
-      year: yearFilter,
-      sort: explicitSort,
-      limit: 120,
-      includeDescriptions: true,
-    });
-  } else {
-    items = await db
+  async function browse() {
+    const visible = await activeContent("media", media.id);
+    const conditions = [visible];
+    if (typeFilter === "movie") conditions.push(sql`NOT (${await animeMovieFlag(media.id)})`);
+    if (typeFilter) conditions.push(eq(media.type, typeFilter));
+    if (resolvedCategory) conditions.push(eq(media.categoryId, resolvedCategory.id));
+    if (yearFilter) conditions.push(eq(media.year, yearFilter));
+
+    const cards = db
       .select({
         id: media.id,
-        type: media.type,
+        type: sql<MediaType>`${media.type}`,
         title: media.title,
         slug: media.slug,
-        description: media.description,
         posterUrl: media.posterUrl,
-        thumbnailUrl: media.thumbnailUrl,
         year: media.year,
         categoryId: media.categoryId,
         categoryName: categories.name,
@@ -89,7 +79,7 @@ export default async function Home({ searchParams }: HomeProps) {
       })
       .from(media)
       .leftJoin(categories, eq(media.categoryId, categories.id))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(and(...conditions))
       .orderBy(
         sortOption === "az" ? asc(sql`lower(${media.title})`)
           : sortOption === "za" ? desc(sql`lower(${media.title})`)
@@ -99,11 +89,20 @@ export default async function Home({ searchParams }: HomeProps) {
           : [sortOption === "oldest" ? asc(media.id) : desc(media.id)]),
       )
       .limit(120);
+
+    // Only the unfiltered introduction displays full-library counts.
+    const counts = hasBrowseFilters ? [] : db.select({ type: media.type, count: sql<number>`count(*)` })
+      .from(media).where(visible).groupBy(media.type);
+    const [items, totals] = await Promise.all([cards, counts]);
+    return { items: items.map(item => ({ ...item, description: null, thumbnailUrl: null })), totals };
   }
 
-  const hasBrowseFilters = Boolean(q || typeFilter || categorySlug || yearFilter || explicitSort);
-  // Counts must include the full library, not only the first page of posters.
-  const totals = await db.select({ type: media.type, count: sql`count(*)` }).from(media).where(await activeContent("media", media.id)).groupBy(media.type);
+  const { items, totals } = q
+    ? { items: await searchMedia(q, {
+        type: typeFilter, categorySlug: resolvedCategory?.slug, year: yearFilter,
+        sort: explicitSort, limit: 120, includeDescriptions: true,
+      }), totals: [] }
+    : await browse();
   const totalFor = (type: string) => Number(totals.find((row) => row.type === type)?.count ?? 0);
   const totalMovies = totalFor("movie"), totalAnime = totalFor("anime"), totalSeries = totalFor("series");
 

@@ -58,15 +58,16 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
   const [externalId, setExternalId] = useState(draft?.externalId ?? "");
   const [importNotice, setImportNotice] = useState("");
   const useImport = (item: ImportChoice) => {
+    setType(item.mediaType);
     setTitle(item.title);
     setDescription(item.description);
     setPoster(item.posterUrl || "");
     setYear(item.year === null ? "" : String(item.year));
     setGenres(item.genres);
-    if (type === "anime") setCategoryId(importedCategory(item.genres, categories));
+    if (item.mediaType === "anime") setCategoryId(importedCategory(item.genres, categories));
     setEpisodeCount(item.episodeCount === null ? "" : String(item.episodeCount));
-    setExternalSource(item.externalSource);
-    setExternalId(item.externalId);
+    setExternalSource(item.externalSource === "itunes" ? "" : item.externalSource);
+    setExternalId(item.externalSource === "itunes" ? "" : item.externalId);
     setImportNotice("Details filled from " + item.externalSource + ". Review or edit below.");
   };
   const [seasonNumber, setSeasonNumber] = useState(draft?.seasonNumber ?? "1");
@@ -137,7 +138,7 @@ export default function MediaWizard({ categories, initialType = "movie", onCance
     {draft && !savedId && <p className="text-xs text-purple-200">Restored your unfinished title.</p>}
     <ol aria-label="Setup progress" className="grid grid-cols-2 gap-2">{steps.map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined} className={`rounded-lg border px-2 py-2 text-xs ${step === index ? "border-purple-500 bg-purple-500/10 text-purple-200" : "border-neutral-800 text-neutral-500"}`}>{index + 1}. {label}</li>)}</ol>
     {step === 0 && !savedId && (
-      <MediaImportSearch key={type} type={type} initialQuery={title} disabled={busy || posterBusy} onSelect={useImport} />
+      <MediaImportSearch type={type} initialQuery={title} disabled={busy || posterBusy} onSelect={useImport} />
     )}
     {step === 0 && importNotice && <p role="status" className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200">{importNotice}</p>}
     <p className="text-xs text-neutral-400">{step === 0 ? "STEP 1 · Find your title above, or type the details below. Everything is editable." : type === "movie" ? "STEP 2 · Paste download links now, or add them after saving." : "STEP 2 · Choose the first season. Episodes and download links are added after saving."}</p>
