@@ -154,22 +154,23 @@
 }
 
 /* Only the selected series editor gets the mobile workspace layout. */
-@media (max-width: 639px) {
+@media (max-width: 1023px) {
   .compact:has([data-episode-workspace]) {
     background: #1b1b24;
     margin-inline: -8px;
+    box-shadow: 0 0 0 8px #1b1b24;
     padding: 10px;
     color: #faf9ff;
   }
   .compact:has([data-episode-workspace]) h1 > span > span {
     text-transform: uppercase;
-    font-size: .63rem;
+    font-size: .68rem; letter-spacing: .025em;
     background: #473960;
     color: #ede6ff;
   }
   .compact:has([data-episode-workspace]) .navigation {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
     gap: 0;
     border-radius: 11px;
     padding: 0;
@@ -191,7 +192,7 @@
   .compact:has([data-episode-workspace]) .navigation [role="combobox"] {
     background: linear-gradient(115deg,#8061b7,#745aa5);
     border-radius: 10px;
-    min-height: 44px;
+    min-height: 42px;
     border: 0;
   }
   .compact:has([data-episode-workspace]) .navigation > div > svg + button span:last-child { display: none; }
@@ -210,21 +211,21 @@
   }
   .compact [data-episode-workspace] > div:first-child > div { display: contents; }
   .compact [data-episode-workspace] > div:first-child button { padding: 2px 4px; border: 0; text-align: left; }
-  .compact [data-editor-title] { grid-row: 2; grid-column: 1/-1; margin: 0 0 4px; font-size: 1.32rem; line-height: 1.22; }
+  .compact [data-editor-title] { grid-row: 2; grid-column: 1/-1; margin: 0 0 4px; font-size: clamp(1.2rem,5.35vw,1.65rem); letter-spacing: -.025em; line-height: 1.22; }
   .compact [data-editor-title] span { display: none; }
   .compact [data-upload-panel] { background: #2b2b36; border-color: #464652; margin-bottom: 15px; border-radius: 9px; }
-  .compact [data-upload-panel] > summary { font-size: .88rem; font-weight: 650; }
+  .compact [data-upload-panel] > summary { font-size: clamp(.85rem,3.6vw,1rem); font-weight: 650; }
   .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] {
     background: linear-gradient(135deg,#272731,#20202a);
-    padding: 12px;
+    padding: clamp(10px,3vw,16px);
     border: 1px solid #40404d;
     border-radius: 12px;
     box-shadow: 0 5px 16px #0002;
   }
   .compact [data-editor-heading] > div { flex-wrap: nowrap; gap: 4px; }
-  .compact [data-editor-heading] h2 { line-height: 1.2; font-size: clamp(.85rem,4vw,1.1rem); }
+  .compact [data-editor-heading] h2 { line-height: 1.2; font-size: clamp(.85rem,4.1vw,1.18rem); letter-spacing: -.02em; }
   .compact [data-editor-heading] button { flex: none; font-size: .68rem; background: #353540; padding: 5px 7px; color: white; border-color: #52525e; }
-  .compact [data-editor-heading] button span { font-size: 1rem; vertical-align: middle; }
+
   .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] :is(input[type="text"], select, [data-manage]) {
     border: 1px solid #51515e;
     background-color: #343440;
@@ -244,7 +245,7 @@
   .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] summary {
     font-size: .83rem; padding-block: 11px; min-height: 41px; font-weight: 600; color: white;
   }
-  .compact [data-episode-workspace] [data-manage] span { font-size: 1.1rem; vertical-align: middle; }
+
   .compact [data-episode-workspace] [data-testid="quality-link-row"] { border: 0; }
   .compact [data-episode-workspace] [data-testid="quality-link-row"] th { width: 27%; padding-left: 0; }
   .compact [data-episode-workspace] [data-testid="quality-link-row"] th label {
@@ -254,7 +255,31 @@
   .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] td input[type="text"] {
     background: #272731; font-size: .85rem; font-weight: 400;
   }
-  .compact [data-save-bar] { padding: 4px 4rem 4px 0; background: #23232d; border: 0; box-shadow: none; border-radius: 0; }
-  .compact [data-save-bar] button { margin-left: auto; min-width: 31%; background: #805bdc; min-height: 42px; font-size: .91rem; }
+  .compact [data-save-bar] { bottom: calc(4.5rem + env(safe-area-inset-bottom)); padding: 5px 0; background: #23232d; border: 0; box-shadow: none; border-radius: 0; }
+  .compact [data-save-bar] button { margin-left: auto; min-width: 31%; background: linear-gradient(110deg,#8260e3,#7753d6); min-height: 42px; font-size: .91rem; }
+  .compact [data-save-bar] p:empty { display: none; }
   .compact [data-save-bar] p { color: #bcbcc9; font-size: .69rem; }
+
+  .compact [data-episode-workspace] [aria-label="Episode link rows"] col:first-child { width: clamp(76px,23%,112px); }
+  .compact [data-episode-workspace] [aria-label="Episode link rows"] td input::placeholder { color: #b9b9c4; opacity: 1; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] h3 { font-size: 1rem; }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23eeeef5' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+    padding-right: 27px;
+  }
+  .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] [aria-label="Link batch season"] { font-size: .9rem; margin-top: 0; }
+  .compact [data-episode-workspace] [data-editor-heading] button { white-space: nowrap; min-height: 34px; }
+  .compact [data-episode-workspace] [data-editor-heading] button svg,
+  .compact [data-episode-workspace] [data-manage] svg { margin-right: 4px; vertical-align: -3px; }
+  .compact [data-episode-workspace] summary::marker { color: #f8f8ff; font-size: .82em; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] :is(th,td) { padding-block: 6px; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] :is(input,button) { scroll-margin-block: 10rem; }
+  .compact [data-episode-workspace] [data-testid="quality-link-row"] td input:focus { outline: 2px solid #ab94ff; }
+}
+@media (max-width: 359px) {
+  .compact [data-editor-heading] svg { display: none; }
+  .compact [data-episode-workspace] [aria-label="Batch link behavior"] { font-size: .71rem; }
 }
