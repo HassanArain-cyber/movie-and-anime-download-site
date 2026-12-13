@@ -254,7 +254,7 @@
   .compact [data-episode-workspace] section[aria-label="Bulk episode quality links"] td input[type="text"] {
     background: #272731; font-size: .85rem; font-weight: 400;
   }
-  .compact [data-save-bar] { padding: 4px 0; background: #23232d; border: 0; box-shadow: none; border-radius: 0; }
-  .compact [data-save-bar] button { min-width: 31%; background: #805bdc; min-height: 42px; font-size: .91rem; }
+  .compact [data-save-bar] { padding: 4px 4rem 4px 0; background: #23232d; border: 0; box-shadow: none; border-radius: 0; }
+  .compact [data-save-bar] button { margin-left: auto; min-width: 31%; background: #805bdc; min-height: 42px; font-size: .91rem; }
   .compact [data-save-bar] p { color: #bcbcc9; font-size: .69rem; }
 }
